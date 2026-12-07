@@ -32,10 +32,10 @@ def test_disabled_returns_error():
 
 def test_doc_name_prefers_authoritative_product_build():
     # 权威产品名+版本号优先：自然语言里的“帮我生成…”等噪音不再进文档名
-    assert _doc_name("UniResearch", "V5.1.0", "帮我生成UniResearch V5.1.0") == "UniResearch_V5.1.0_测试报告"
+    assert _doc_name("UniResearch", "V5.1.0", "帮我生成UniResearch V5.1.0") == "UniResearch V5.1.0 测试报告"
     # 权威信息缺失才回退抽取的版本全名（旧行为逐字保留）
-    assert _doc_name("", "", "UniResearch V5.0.0") == "UniResearch_V5.0.0_测试报告"
-    assert _doc_name("", "", "") == "report_测试报告"
+    assert _doc_name("", "", "UniResearch V5.0.0") == "UniResearch V5.0.0 测试报告"
+    assert _doc_name("", "", "") == "report 测试报告"
 
 
 def test_missing_credential():
@@ -160,6 +160,44 @@ def test_find_child_node_exact():
     assert c.find_child_node("sp", "p", "V5.0.0") == "N500"
     assert c.find_child_node("sp", "p", "V5.0") == ""
     assert c.find_child_node("sp", "p", "") == ""
+
+
+def test_find_child_node_version_suffix():
+    """版本目录带括注后缀可命中；段数不同互不命中；数字后跟自由文本不算。"""
+    c = _NodesClient([
+        {"title": "V5.3.0（话题）", "node_token": "N530T"},
+        {"title": "V5.2.1.1（x）", "node_token": "N5211"},
+        {"title": "V5.2.1", "node_token": "N521"},
+        {"title": "V5.3.0 话题", "node_token": "N530S"},
+        {"title": "Agent测试", "node_token": "NAG"},
+        {"title": "2026年技术分享", "node_token": "N2026"},
+        {"title": "理工1.0.0（专项）", "node_token": "NLG"},
+    ])
+    assert c.find_child_node("sp", "p", "V5.3.0") == "N530T"
+    assert c.find_child_node("sp", "p", "V5.2.1") == "N521"
+    assert c.find_child_node("sp", "p", "V5.2.1.1") == "N5211"
+    assert c.find_child_node("sp", "p", "V5.2") == ""
+    assert c.find_child_node("sp", "p", "理工1.0.0") == "NLG"
+    assert c.find_child_node("sp", "p", "V9.9.9") == ""
+
+
+def test_find_child_node_same_number_prefers_longest_title():
+    """同版本号多个候选（误建裸目录与带括注目录并存）取标题最长者。"""
+    c = _NodesClient([
+        {"title": "V5.3.0", "node_token": "N530"},
+        {"title": "V5.3.0（话题）", "node_token": "N530T"},
+    ])
+    assert c.find_child_node("sp", "p", "V5.3.0") == "N530T"
+
+
+def test_find_child_node_non_version_query_falls_back_to_exact():
+    """查询不含点号数字时退回标题全等匹配。"""
+    c = _NodesClient([
+        {"title": "Agent测试", "node_token": "NAG"},
+        {"title": "Agent测试（旧）", "node_token": "NAG2"},
+    ])
+    assert c.find_child_node("sp", "p", "Agent测试") == "NAG"
+    assert c.find_child_node("sp", "p", "不存在") == ""
 
 
 class _VersionClient:

@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Any, Dict, List, Optional
 
@@ -49,6 +50,22 @@ def _col_label(n: int) -> str:
         n, rem = divmod(n - 1, 26)
         label = chr(65 + rem) + label
     return label
+
+
+# 版本目录名匹配：标题开头的版本号数字段（允许 V/中文前缀、段数不限），数字后只允许括注或分隔符
+_VER_HEAD = re.compile(r"^[^0-9]*(\d+(?:\.\d+)+)")
+_VER_SUFFIX_OK = "（(【〔-_:：,，、"
+
+
+def _version_key(title: str) -> Optional[tuple]:
+    """归一化标题开头的版本号→整数元组（V5.2.1→(5,2,1)）；非版本标题、或数字后跟自由文本返回 None。"""
+    m = _VER_HEAD.match(title)
+    if not m:
+        return None
+    rest = title[m.end():]
+    if rest and rest[0] not in _VER_SUFFIX_OK:
+        return None
+    return tuple(int(x) for x in m.group(1).split("."))
 
 
 class FeishuClient:
@@ -413,9 +430,11 @@ class FeishuClient:
         return items
 
     def find_child_node(self, space_id: str, parent_node_token: str, title: str) -> str:
-        """在父节点下按标题**精确**查找子节点（归一化后全等），返回 node_token（无则空串）。
+        """在父节点下按**版本号数字段**查找子节点，返回 node_token（无则空串）。
 
-        用于版本目录：在项目节点下找与版本号同名的子节点（如 V5.0.0），命中则复用不重建。
+        用于版本目录：目录名允许带括注后缀（如 V5.3.0（话题）），只要开头的版本号数字段与查询
+        全等即命中（V5.2.1 与 V5.2.1.1 段数不同、互不命中）；同数字多个候选取标题最长者。
+        查询本身不含点号数字时退回标题全等匹配。命中则复用不重建；只找不建的红线在调用方。
         """
         def _n(s: str) -> str:
             s = str(s or "").lower()
@@ -426,10 +445,19 @@ class FeishuClient:
         needle = _n(title)
         if not needle:
             return ""
+        want = _version_key(needle)
+        best_token, best_len = "", -1
         for node in self.list_nodes(space_id, parent_node_token):
-            if _n(node.get("title", "")) == needle:
-                return node.get("node_token", "")
-        return ""
+            t = _n(node.get("title", ""))
+            if not t:
+                continue
+            if want is None:  # 查询非版本号：保持旧的标题全等匹配
+                if t == needle:
+                    return node.get("node_token", "")
+                continue
+            if _version_key(t) == want and len(t) > best_len:
+                best_token, best_len = node.get("node_token", ""), len(t)
+        return best_token
 
     def create_node(self, space_id: str, parent_node_token: str, title: str) -> str:
         """在父节点下新建一个空白 docx 知识节点（用作版本目录），返回新 node_token。
@@ -485,7 +513,7 @@ class FeishuClient:
         """在“项目+版本”目录下按标题检索文档，返回 {标题: {"title": 节点真实名, "url": 知识库链接}}（未命中则该项缺失）。
 
         严格限定作用域以防跨版本/跨项目张冠李戴：
-        产品名→同名产品子节点（模糊包含，与推送落点一致）→版本号→**精确同名**版本目录（只找不建）；
+        产品名→同名产品子节点（模糊包含，与推送落点一致）→版本号→**同版本号**版本目录（目录名可带括注后缀，只找不建）；
         任一环节缺失即返回空，**绝不退而搜父层/其他版本**。仅拼 node_token 生成链接，不读文档正文。
         """
         f = self.f
@@ -537,7 +565,7 @@ class FeishuClient:
 
         obj_type 控制只匹配哪类节点（如 `file` 精确锁定上传的用例 xlsx，避免误抓同名 docx/mindnote）；
         传空串则不限类型。沿用 find_doc_urls 的严格作用域以防跨项目/跨版本张冠李戴：
-        产品名→同名产品子节点（模糊包含）→版本号→**精确同名**版本目录（只找不建）→标题包含；
+        产品名→同名产品子节点（模糊包含）→版本号→**同版本号**版本目录（目录名可带括注后缀，只找不建）→标题包含；
         任一环节缺失即返回空，**绝不退而搜父层/其他版本**。
         """
         f = self.f
