@@ -21,20 +21,20 @@ def _chart_block(charts: Optional[Dict[str, str]], key: str, item: str) -> str:
 
 
 def _remaining_summary(stats: StatsResult) -> str:
-    """② 达标分支遗留概况：列出待解决/待验收/延期三类跟踪事项计数，帮助发布后持续跟进。"""
+    """② 达标分支遗留概况：一行列出待解决/待验收/延期三类跟踪事项计数（与 5.1 发布建议同段，不换行成列表）。"""
     s = stats.summary
     lv = {l.level: l for l in stats.level_status_distribution}
     p2a = lv.get("P2").active if "P2" in lv else 0
     p3a = lv.get("P3").active if "P3" in lv else 0
     p4a = lv.get("P4").active if "P4" in lv else 0
-    lines = ["\n发布后仍需跟踪以下遗留（不阻断准入门槛）："]
-    lines.append(f"- 待解决 {_b(s.pending_resolve)} 条"
-                 f"（含 P2 严重 {_b(p2a)} 条、P3 一般 {_b(p3a)} 条、P4 建议 {_b(p4a)} 条）")
+    grade = (f"（含 P3 一般 {_b(p3a)} 条、P4 建议 {_b(p4a)} 条" + ("，无 P2 严重）" if p2a == 0
+             else f"、P2 严重 {_b(p2a)} 条）"))
+    items = [f"待解决 {_b(s.pending_resolve)} 条{grade}"]
     if s.pending_accept:
-        lines.append(f"- 待验收 {_b(s.pending_accept)} 条")
+        items.append(f"待验收 {_b(s.pending_accept)} 条")
     if s.postponed:
-        lines.append(f"- 延期处理 {_b(s.postponed)} 条")
-    return "\n".join(lines) + "\n"
+        items.append(f"延期处理 {_b(s.postponed)} 条")
+    return "发布后仍需跟踪以下遗留（不阻断准入门槛）：" + "、".join(items) + "。\n"
 
 
 def _b(value) -> str:
@@ -406,6 +406,25 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
                 f"通过 {_b(case_summary['passed'])} 条（通过率 {_b(case_summary['pass_rate'])}），"
                 f"未通过 {_b(not_passed)} 条已纳入缺陷跟踪。\n"
             )
+        # 叙述式结论（结论先行）：一段测试背景 + 一段缺陷概况/回归稳定性评价/准入总结论，
+        # 下方 bullet 逐项核对保留为可回账的判定依据；数字全部搬运自 stats，渲染层不做计算。
+        ver_name = v.name or "本版本"
+        if v.test_start and v.test_end:
+            parts.append(f"{ver_name} 测试时间为 {v.test_start} 至 {v.test_end}，"
+                         "采用黑盒测试 + 探索性测试。\n")
+        else:
+            parts.append(f"{ver_name} 采用黑盒测试 + 探索性测试开展功能验证。\n")
+        if s.total > 0:
+            # 准入总结论不在此复述（5.1 发布建议为唯一结论落点）；重复激活只作事实括注，不下定性判断
+            repeat_note = (f"（{_b(s.activated_ge1_count)} 个缺陷存在重复激活）"
+                           if s.activated_ge1_count > 0 else "")
+            parts.append(
+                f"本版本共发现缺陷 {_b(s.total)} 个，已关闭 {_b(s.closed)} 个、"
+                f"待解决 {_b(s.pending_resolve)} 个、待验收 {_b(s.pending_accept)} 个、延期 {_b(s.postponed)} 个，"
+                f"缺陷修复覆盖率 {_b(s.fix_coverage)}，缺陷激活率 {_b(s.activated_rate)}{repeat_note}。\n"
+            )
+        else:
+            parts.append("本版本未发现缺陷，各项准入指标自然满足。\n")
         parts.append("## 5.1 发布建议\n")
         parts.append(c.release_advice + "\n")
         # ② 达标分支补遗留概况（仅发布通过且有缺陷时输出，不影响判定逻辑）

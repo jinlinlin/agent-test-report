@@ -40,10 +40,11 @@ def evaluate(level_status_distribution: List[LevelStatus], total: int) -> Conclu
     p2_pass = p2_ratio <= P2_THRESHOLD
     p3_pass = p3_ratio <= P3_THRESHOLD
 
+    # 门槛值在 §5 引言句的准入标准说明里已完整给出，逐项行只留分子 ÷ 分母，不再重复门槛
     evidence: List[str] = [
-        f"激活 P1={p1.active}（门槛：=0）{'，达标' if p1_pass else '，未达标'}",
-        f"激活 P2 占比 {p2_ratio:.2f}%（{p2.active} ÷ {total}，门槛：≤{P2_THRESHOLD:.2f}%）{'，达标' if p2_pass else '，未达标'}",
-        f"激活 P3 占比 {p3_ratio:.2f}%（{p3.active} ÷ {total}，门槛：≤{P3_THRESHOLD:.2f}%）{'，达标' if p3_pass else '，未达标'}",
+        f"激活 P1={p1.active}{'，达标' if p1_pass else '，未达标'}",
+        f"激活 P2 占比 {p2_ratio:.2f}%（{p2.active} ÷ {total}）{'，达标' if p2_pass else '，未达标'}",
+        f"激活 P3 占比 {p3_ratio:.2f}%（{p3.active} ÷ {total}）{'，达标' if p3_pass else '，未达标'}",
         f"激活 P4={p4.active}（不做限制）",
     ]
 

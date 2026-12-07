@@ -51,3 +51,14 @@ def test_p4_not_limited():
 def test_evidence_present():
     c = evaluate(_dist(p2=5), total=100)
     assert len(c.evidence) == 4
+
+
+def test_evidence_omits_threshold_repeat():
+    """门槛在 §5 引言句已完整给出，逐项行不再重复门槛、只留分子 ÷ 分母。"""
+    c = evaluate(_dist(p2=5, p3=30), total=100)
+    assert c.evidence == [
+        "激活 P1=0，达标",
+        "激活 P2 占比 5.00%（5 ÷ 100），达标",
+        "激活 P3 占比 30.00%（30 ÷ 100），达标",
+        "激活 P4=0（不做限制）",
+    ]
