@@ -1,10 +1,12 @@
 """飞书应用机器人外壳单测（全离线：runner 与 client 均注入假件，不打任何网络）。
 
-覆盖三条硬约束：白名单默认全拒、事件入口不阻塞（重活进线程池）、失败如实回原因不伪造数字。
+覆盖硬约束：白名单默认全拒、事件入口不阻塞（重活进线程池、回执不走 handler 同步路径）、
+事件幂等去重（飞书至少一次）、失败如实回原因不伪造数字。
 """
 from __future__ import annotations
 
 import json
+import threading
 from types import SimpleNamespace
 
 from report_agent.bot.app import BotService, extract_text, format_result, serve
@@ -14,16 +16,21 @@ CHAT = "oc_testgroup"
 
 
 class FakeClient:
-    """记录发送调用的假飞书客户端（reply 优先于 send，与 _say 的实现口径一致）。"""
+    """记录发送调用的假飞书客户端（reply 优先于 send，与 _say 的实现口径一致）。
+
+    reply_threads 记录每次 reply 所在线程名，供断言「回执不占 handler 同步路径」。
+    """
 
     def __init__(self, fail=False):
         self.replies = []
         self.sends = []
         self.fail = fail
+        self.reply_threads = []
 
     def reply_message(self, message_id, msg_type, content):
         if self.fail:
             raise RuntimeError("im:message 权限未发布")
+        self.reply_threads.append(threading.current_thread().name)
         self.replies.append((message_id, msg_type, content.get("text", "")))
         return "om_reply"
 
@@ -35,11 +42,12 @@ class FakeClient:
 
 
 def make_event(text="帮我生成 UniResearch V5.1.0 的测试报告", *, msg_type="text",
-               chat_id=CHAT, message_id="om_origin", open_id="ou_user"):
+               chat_id=CHAT, message_id="om_origin", open_id="ou_user", event_id="ev_origin"):
     msg = SimpleNamespace(chat_id=chat_id, message_id=message_id, msg_type=msg_type,
                           content=json.dumps({"text": text}) if msg_type == "text" else "{}")
     sender = SimpleNamespace(sender_id=SimpleNamespace(open_id=open_id))
-    return SimpleNamespace(event=SimpleNamespace(message=msg, sender=sender))
+    return SimpleNamespace(event=SimpleNamespace(message=msg, sender=sender),
+                           header=SimpleNamespace(event_id=event_id))
 
 
 def make_service(*, allowed_chats=(CHAT,), allowed_users=(), runner=None, client=None):
@@ -179,6 +187,36 @@ def test_on_message_send_failure_does_not_raise():
     svc = make_service(client=FakeClient(fail=True))
     svc.on_message(make_event())
     svc.shutdown()
+
+
+def test_on_message_duplicate_redelivery_processed_once():
+    # 飞书至少一次：同一事件被超时/重连重推再投一遍时，只受理一次（回执+结果各一条）
+    svc = make_service()
+    ev = make_event()
+    svc.on_message(ev)
+    svc.on_message(ev)                               # 模拟平台重推同一事件
+    svc.shutdown()
+    assert len(svc.calls) == 1
+    assert len(svc.client.replies) == 2
+
+
+def test_on_message_distinct_events_both_processed():
+    # 去重只挡重推，不误伤不同事件
+    svc = make_service()
+    svc.on_message(make_event(event_id="ev_1", message_id="om_1"))
+    svc.on_message(make_event(event_id="ev_2", message_id="om_2"))
+    svc.shutdown()
+    assert len(svc.calls) == 2
+
+
+def test_on_message_receipt_not_sent_on_handler_thread():
+    # 回执不得占 handler 同步路径：内网往返慢会拖慢 SDK 回 ACK、触发飞书超时重推（实测事故）
+    svc = make_service()
+    svc.on_message(make_event(msg_type="image"))     # 最短路径：仅一条提示回执
+    svc.shutdown()
+    main = threading.main_thread().name
+    assert svc.client.reply_threads and all(t != main for t in svc.client.reply_threads)
+    assert svc.client.reply_threads[0].startswith("bot-ack")
 
 
 def test_on_message_bad_event_shape_is_ignored():

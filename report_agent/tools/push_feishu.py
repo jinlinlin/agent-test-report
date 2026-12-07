@@ -14,10 +14,11 @@ from ..report.docx_export import md_to_docx_bytes
 
 def _doc_name(product_name: str = "", build: str = "", version_name: str = "") -> str:
     """飞书文档名：优先用取数环节确认的权威产品名+版本号拼凑（干净稳定）；
-    缺失时才回退自然语言抽取的版本全名（VERSION_PATTERN 前缀组会吞进“帮我生成”等输入噪音）。"""
+    缺失时才回退自然语言抽取的版本全名（VERSION_PATTERN 前缀组会吞进“帮我生成”等输入噪音）。
+    词间用空格分隔（如「UniResearch V5.4.0 测试报告」），仅把文件系统/飞书不接受的特殊字符折成下划线。"""
     base = (f"{product_name} {build}" if product_name and build else (version_name or product_name)).strip()
-    safe = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in (base or "report"))
-    return f"{safe or 'report'}_测试报告"
+    safe = "".join(ch if ch.isalnum() or ch in " ._-" else "_" for ch in (base or "report"))
+    return f"{safe or 'report'} 测试报告"
 
 
 class PushFeishuTool(Tool):
