@@ -5,7 +5,8 @@
 - 开关开 + 用例 xlsx（obj_type=file）命中：2.1 渲染真实范围表（模块=菜单目录，描述=功能点）；
 - 开关开 + 只有飞书原生电子表格（obj_type=sheet）：走 sheets 取值接口同样填充，file 共存时优先 file；
   多子表依次尝试不合并；
-- 开关开但未定位到用例表/取值为空：整体回退占位；
+- 开关开但未定位到用例表/取值为空：无测试用例降级——2.1 整节（含标题与占位表）不输出、
+  §1.3 不出「测试用例」行，meta.no_test_cases=True 供回复消息附带告知；
 - top_modules 收敛：模块数超阈值时按用例数降序取前 N + 「其他」合并行（用例数只用于排序、不上表），未超/为 0 时原文顺序全列。
 """
 from __future__ import annotations
@@ -60,6 +61,7 @@ def test_disabled_keeps_placeholder_and_downloads_nothing(monkeypatch):
     res = RenderReportTool(_cfg(scope_enabled=False)).run(
         stats_obj=_stats("AI对话组件"), product_name="UniResearch", build="V5.0.0")
     assert res.ok and res.meta["test_scope_filled"] is False
+    assert res.meta["no_test_cases"] is False  # 开关未启用不触发降级，维持占位表现状
     assert calls == []  # 关闭时绝不定位/下载用例表
     assert "【待补充，可参照 4.1.1 模块分布】" in res.data
 
@@ -83,13 +85,17 @@ def test_cases_xlsx_fills_scope(monkeypatch):
 
 
 def test_no_cases_file_falls_back(monkeypatch):
-    """未定位到用例表（无 file 也无 sheet 节点）→ 2.1 回退占位。"""
+    """未定位到用例表（无 file 也无 sheet 节点）→ 无测试用例降级：2.1 整节不输出并标记告知。"""
     monkeypatch.setattr(FeishuClient, "find_doc_urls", lambda self, p, b, t: {})
     monkeypatch.setattr(FeishuClient, "find_doc_obj_token",
                         lambda self, p, b, t, obj_type="": "")
     res = RenderReportTool(_cfg()).run(stats_obj=_stats("AI对话组件"), product_name="UniResearch", build="V5.1.0")
     assert res.meta["test_scope_filled"] is False
-    assert "【待补充，可参照 4.1.1 模块分布】" in res.data
+    assert res.meta["no_test_cases"] is True
+    assert "2.1 测试范围" not in res.data
+    assert "【待补充，可参照 4.1.1 模块分布】" not in res.data
+    assert "| 测试用例 |" not in res.data          # §1.3 参考文档表不再出测试用例行
+    assert "## 2.2 测试环境" in res.data           # 不依赖用例的章节不受影响
 
 
 # ---- 飞书原生电子表格（obj_type=sheet）数据源 ----
@@ -150,7 +156,7 @@ def test_file_preferred_over_sheet(monkeypatch):
 
 
 def test_sheet_empty_rows_falls_back(monkeypatch):
-    """定位到 sheet 但取值为空（无权限/接口异常降级）→ 回退占位，不编造范围。"""
+    """定位到 sheet 但取值为空（无权限/接口异常降级）→ 无测试用例降级，不编造范围。"""
     monkeypatch.setattr(FeishuClient, "find_doc_urls", lambda self, p, b, t: {})
     monkeypatch.setattr(FeishuClient, "find_doc_obj_token",
                         lambda self, p, b, t, obj_type="": "SHTOK" if obj_type == "sheet" else "")
@@ -158,11 +164,13 @@ def test_sheet_empty_rows_falls_back(monkeypatch):
     monkeypatch.setattr(FeishuClient, "read_sheet_rows", lambda self, tok, sheet_id="", **kw: [])
     res = RenderReportTool(_cfg()).run(stats_obj=_stats("云文档类型扩展"), product_name="UniResearch", build="V5.2.0")
     assert res.meta["test_scope_filled"] is False
-    assert "【待补充，可参照 4.1.1 模块分布】" in res.data
+    assert res.meta["no_test_cases"] is True
+    assert "2.1 测试范围" not in res.data
+    assert "【待补充，可参照 4.1.1 模块分布】" not in res.data
 
 
 def test_sheet_without_subsheet_ids_does_not_read(monkeypatch):
-    """列不出子表（无权限/接口异常）→ 直接回退占位，不拿空 sheet_id 去重复查询。"""
+    """列不出子表（无权限/接口异常）→ 直接走无测试用例降级，不拿空 sheet_id 去重复查询。"""
     monkeypatch.setattr(FeishuClient, "find_doc_urls", lambda self, p, b, t: {})
     monkeypatch.setattr(FeishuClient, "find_doc_obj_token",
                         lambda self, p, b, t, obj_type="": "SHTOK" if obj_type == "sheet" else "")
@@ -172,7 +180,8 @@ def test_sheet_without_subsheet_ids_does_not_read(monkeypatch):
                         lambda self, tok, sheet_id="", **kw: read.append(sheet_id) or _SHEET_ROWS)
     res = RenderReportTool(_cfg()).run(stats_obj=_stats("云文档类型扩展"), product_name="UniResearch", build="V5.2.0")
     assert read == [] and res.meta["test_scope_filled"] is False
-    assert "【待补充，可参照 4.1.1 模块分布】" in res.data
+    assert res.meta["no_test_cases"] is True
+    assert "2.1 测试范围" not in res.data
 
 
 # ---- top_modules 行收敛（表头保持两列，用例数只用于排序不上表）----

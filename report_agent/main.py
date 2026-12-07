@@ -117,8 +117,10 @@ def generate_report(user_input: str, *, mode: str | None = None,
     且只在 V2-1/V2-3 开关开启时才真正接上——两开关均关时行为与 V1 逐字一致。
 
     返回字段：status / version_name / product_name / build / display_name / report_path /
-    trace_path / report_markdown / feishu_url / feishu_error / fail_reason / summary。
+    trace_path / report_markdown / feishu_url / feishu_error / fail_reason / summary / no_test_cases。
     report_path 无论文件是否写出都给（与 V1 run_once 同口径），调用方自行 exists() 判断。
+    no_test_cases=True 表示本次未发现测试用例文档，报告已去除用例相关章节，
+    调用方（机器人/CLI）应在回复中附带告知文案 T.NO_TEST_CASES_NOTICE。
     """
     opts = dict(overrides)
     if mode is not None:
@@ -158,6 +160,7 @@ def generate_report(user_input: str, *, mode: str | None = None,
         "feishu_error": state.feishu_error,
         "fail_reason": state.fail_reason,
         "summary": _summary_of(state),
+        "no_test_cases": bool(state.no_test_cases),
     }
 
 
@@ -290,7 +293,10 @@ def main(argv=None) -> int:
     if not args.user_input:
         parser.error("缺少版本名称输入（或使用 --probe 自检）")
 
-    report_path, trace_path, status, feishu_url = run_once(args.user_input, **overrides)
+    # 直接走 generate_report（run_once 四元组对外口径不变）：需要 no_test_cases 标记附带降级告知
+    res = generate_report(args.user_input, ask=_terminal_ask, **overrides)
+    report_path, trace_path, status, feishu_url = (
+        res["report_path"], res["trace_path"], res["status"], res["feishu_url"])
 
     print(f"[状态] {status}")
     if report_path and report_path.exists():
@@ -299,6 +305,9 @@ def main(argv=None) -> int:
         print(f"[Trace] {trace_path}")
     if feishu_url:
         print(f"[飞书] {feishu_url}")
+    if res.get("no_test_cases"):
+        from .report.templates import NO_TEST_CASES_NOTICE
+        print(f"[告知] {NO_TEST_CASES_NOTICE}")
     if status == "clarify":
         print("[澄清] 未识别到版本名称，请补充完整版本号后重试（例如：UniResearch V5.0.0）。")
     return 0 if status in ("finished", "clarify") else 1

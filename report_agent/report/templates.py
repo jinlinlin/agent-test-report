@@ -38,18 +38,25 @@ REFERENCE_DOC_ROWS = ("需求文档", "软件用户手册", "UI 设计文档", "
 # 可在飞书「项目+版本」目录下按标题检索并自动贴链接的文档名（同时用作检索关键词）。
 REF_DOC_LINK_TITLES = ("测试大纲", "测试用例", "需求文档")
 
+# 无测试用例降级：报告去除用例相关章节后，回复消息（机器人/终端）附带的固定告知文案。
+NO_TEST_CASES_NOTICE = "本次未发现对应测试用例文档，相关章节不予呈现。"
 
-def reference_doc_table(ref_links: Optional[Dict[str, Any]] = None) -> str:
+
+def reference_doc_table(ref_links: Optional[Dict[str, Any]] = None,
+                        drop_rows: tuple = ()) -> str:
     """§1.3 参考文档表：任意文档行只要 ref_links 里带了链接就渲染为「文档名」超链接。
 
     - 测试大纲/测试用例/需求文档：飞书自动检索命中则填；未命中给「未在对应版本目录找到」占位；
     - 手册/UI/原型：优先项目层链接汇总文档实检（doc_index），其次 V2-3 项目记忆；均未提供则保留【待补充】人工占位。
     ref_links 值可为 {"title": 文档名, "url": 链接}，也兼容直接给 url 字符串（此时链接文字用行名）。
-    无 ref_links 时行为与旧版逐字一致。
+    drop_rows 列出的行名整行不渲染（无测试用例降级时去掉「测试用例」行）；无 ref_links 且 drop_rows 为空时行为与旧版逐字一致。
     """
     ref_links = ref_links or {}
+    drop = set(drop_rows or ())
     rows = ["| 文档（版本/日期） | 文档链接/附件 |", "| ------------ | -------------------------------- |"]
     for name in REFERENCE_DOC_ROWS:
+        if name in drop:
+            continue
         entry = ref_links.get(name) or {}
         if isinstance(entry, str):
             entry = {"url": entry, "title": name}

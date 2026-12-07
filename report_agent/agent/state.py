@@ -24,6 +24,9 @@ class AgentState:
     stats_obj: Optional[Any] = None          # StatsResult 对象，供渲染直接使用
     conclusion_polished: bool = False        # F17：润色工具已执行标记（防规划器重复调用）
     report_markdown: Optional[str] = None
+    # 无测试用例降级标记（render_report 工具 meta 回传）：报告已去除用例相关章节，
+    # 回复消息需附带告知；未触发时保持 False，行为与旧版一致。
+    no_test_cases: bool = False
 
     feishu_doc_url: Optional[str] = None     # 飞书推送成功后的文档链接（V2）
     feishu_error: str = ""                   # 飞书推送失败原因（非致命，不推翻报告）
@@ -45,6 +48,7 @@ class AgentState:
             "has_stats": self.stats is not None,
             "conclusion_polished": self.conclusion_polished,
             "has_report": self.report_markdown is not None,
+            "no_test_cases": self.no_test_cases,
             "feishu_doc_url": self.feishu_doc_url,
             "fail_reason": self.fail_reason,
         }

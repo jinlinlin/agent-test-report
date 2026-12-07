@@ -22,6 +22,7 @@ from typing import Any, Callable, Dict, Optional
 
 from ..config import Config, load_config
 from ..main import generate_report
+from ..report.templates import NO_TEST_CASES_NOTICE
 from ..tools.feishu_client import FeishuClient
 
 log = logging.getLogger("report_agent.bot")
@@ -75,6 +76,9 @@ def format_result(res: Dict[str, Any]) -> str:
             lines.append(f"修复覆盖率 {s.get('fix_coverage')} ｜ 激活率 {s.get('activated_rate')}")
             if s.get("release_advice"):
                 lines.append(f"发布建议：{s['release_advice']}")
+        # 无测试用例降级：报告已去除用例相关章节，回复中明确附带固定告知（只读标记，不取数不补造）
+        if res.get("no_test_cases"):
+            lines.append(f"⚠️ {NO_TEST_CASES_NOTICE}")
         return "\n".join(lines)
 
     if status == "clarify":

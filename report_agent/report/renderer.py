@@ -285,7 +285,8 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
                   closure_breakdown: bool = False,
                   case_summary: Optional[Dict] = None,
                   scope_three_col: bool = False,
-                  zentao_bugs_url: str = "") -> str:
+                  zentao_bugs_url: str = "",
+                  no_test_cases: bool = False) -> str:
     s = stats.summary
     v = stats.version
     c = stats.conclusion
@@ -302,24 +303,29 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
     parts.append("## 1.2 缺陷管理工具\n")
     parts.append(T.DEFECT_TOOL + "\n")
     parts.append("## 1.3 参考文档\n")
-    parts.append(T.reference_doc_table(ref_links) + "\n")
+    # 无测试用例降级：参考文档表不再出「测试用例」行（连占位也不给）；正常态 drop_rows 为空，与旧版逐字一致
+    parts.append(T.reference_doc_table(
+        ref_links, drop_rows=(("测试用例",) if no_test_cases else ())) + "\n")
 
     # 2. 测试概要
     parts.append("# 2. 测试概要\n")
-    parts.append("## 2.1 测试范围\n")
-    if test_scope:
-        # V2-4：从本版本目录下的测试用例表接地提取的范围（三列形态：模块=所属模块列、分类=组名剥前缀；
-        # 两列形态：模块=菜单目录、描述=功能点；scope_three_col 由工具层按 owner 接地情况门控）
-        # scope_top_modules>0 且条目数超它时收敛为前 N 行 + 「其他」行（用例数只用于排序，不上表）
-        parts.append(T.scope_table(test_scope, top_modules=scope_top_modules,
-                                   three_col=scope_three_col) + "\n")
-        # 用例条数以文字说明不占表列（用户 2026-11-20 拍板）；总数取自提取层算好的 case_summary
-        if case_summary:
-            parts.append(f"> 本次测试范围共覆盖测试用例 {_b(case_summary['total'])} 条，"
-                         "执行概况详见 3.3。\n")
-    else:
-        parts.append((T.TEST_SCOPE_TABLE_3COL if scope_three_col else T.TEST_SCOPE_TABLE) + "\n")
-        parts.append("> 模块清单可参照 4.1.1 缺陷分布自动列出；描述需人工或 V2 补齐。\n")
+    # 无测试用例降级：2.1 测试范围整节（含标题与占位表）不输出，后续小节编号保持不变；
+    # 3.3 执行概况因 case_summary 必为 None 自然不出现，无需额外处理
+    if not no_test_cases:
+        parts.append("## 2.1 测试范围\n")
+        if test_scope:
+            # V2-4：从本版本目录下的测试用例表接地提取的范围（三列形态：模块=所属模块列、分类=组名剥前缀；
+            # 两列形态：模块=菜单目录、描述=功能点；scope_three_col 由工具层按 owner 接地情况门控）
+            # scope_top_modules>0 且条目数超它时收敛为前 N 行 + 「其他」行（用例数只用于排序，不上表）
+            parts.append(T.scope_table(test_scope, top_modules=scope_top_modules,
+                                       three_col=scope_three_col) + "\n")
+            # 用例条数以文字说明不占表列（用户 2026-11-20 拍板）；总数取自提取层算好的 case_summary
+            if case_summary:
+                parts.append(f"> 本次测试范围共覆盖测试用例 {_b(case_summary['total'])} 条，"
+                             "执行概况详见 3.3。\n")
+        else:
+            parts.append((T.TEST_SCOPE_TABLE_3COL if scope_three_col else T.TEST_SCOPE_TABLE) + "\n")
+            parts.append("> 模块清单可参照 4.1.1 缺陷分布自动列出；描述需人工或 V2 补齐。\n")
     parts.append("## 2.2 测试环境\n")
     if test_env and test_env.get("rows"):
         # 知识库项目层环境文档接地：命中行逐字引用，未命中行仍占位，表后不加来源标注

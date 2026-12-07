@@ -495,6 +495,8 @@ class ReportAgent:
             state.conclusion_polished = True
         elif tool_name == "render_report":
             state.report_markdown = result.data
+            # 无测试用例降级标记（工具层检测）：透传到 state 供外层回复消息附带告知
+            state.no_test_cases = bool((result.meta or {}).get("no_test_cases"))
             # 若还需推送飞书，则暂不置 finished，交由规划器再走一步 push_feishu
             if not self._push_pending(state):
                 state.status = "finished"

@@ -35,6 +35,11 @@ class RenderReportTool(Tool):
         ref_links = {**(project_doc_links or {}), **doc_index, **self._resolve_ref_links(product_name, build)}
         test_scope = self._resolve_test_scope(product_name, build)
         test_env = self._resolve_test_env(product_name)
+        # 无测试用例降级检测：范围接地已启用（scope.enabled，即 --scope-grounding 链路）但本版本目录下
+        # 提不到任何用例数据（未上传 xlsx/无原生表格/解析失败）→ 报告去除用例相关章节（2.1/3.3/§1.3 用例行），
+        # 并在 meta 标记供回复消息附带告知；开关未启用时维持占位表现状，行为与旧版逐字一致。
+        scope_on = bool(getattr(getattr(self.cfg, "scope", None), "enabled", False)) if self.cfg is not None else False
+        no_test_cases = scope_on and not test_scope
         # scope.exec_stats 开启且接地到用例时，把用例聚合行汇总为执行概况（供 2.1 用例条数文字 + 3.3）；
         # 关时 case_summary=None，渲染输出与现状逐字一致。
         case_summary = None
@@ -56,8 +61,10 @@ class RenderReportTool(Tool):
                                  closure_breakdown=closure,
                                  case_summary=case_summary,
                                  scope_three_col=scope_three_col,
-                                 zentao_bugs_url=self._bugs_browse_url(product_id))
+                                 zentao_bugs_url=self._bugs_browse_url(product_id),
+                                 no_test_cases=no_test_cases)
         meta = {"ref_doc_links": ref_links, "defect_bitable_embed": embed,
+                "no_test_cases": no_test_cases,
                 "test_scope_filled": bool(test_scope),
                 "test_scope_modules": len(test_scope or []),
                 "test_scope_three_col": scope_three_col,
@@ -116,7 +123,7 @@ class RenderReportTool(Tool):
         数据源：本版本目录下的测试用例表（上传的 .xlsx 附件或飞书原生电子表格，见 _scope_from_cases）
         ——结构化、含计划内零缺陷模块，且文件严格限定在本项目+版本目录，本身已接地。
         提取后若配了 scope.module_groups（人工确认的一级菜单映射）再归并一次；未配/未命中则原样返回。
-        任何异常/提不出均返回 None → 回退占位；关闭时零触碰，行为与 V1 逐字一致。
+        任何异常/提不出均返回 None → 触发无测试用例降级（见 run 的 no_test_cases）；关闭时零触碰，行为与 V1 逐字一致。
         """
         cfg = self.cfg
         if cfg is None:
