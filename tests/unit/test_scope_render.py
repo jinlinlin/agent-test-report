@@ -16,10 +16,10 @@ from types import SimpleNamespace
 
 import openpyxl
 
-from report_agent.report import templates as T
-from report_agent.schemas.contracts import ModuleDist, StatsResult
-from report_agent.tools.feishu_client import FeishuClient
-from report_agent.tools.render_report import RenderReportTool
+from test_report.report import templates as T
+from test_report.schemas.contracts import ModuleDist, StatsResult
+from test_report.tools.feishu_client import FeishuClient
+from test_report.tools.render_report import RenderReportTool
 
 
 def _stats(*modules):
@@ -250,5 +250,5 @@ def test_render_tool_passes_top_modules(monkeypatch):
 
 def test_settings_yaml_enables_top_modules():
     """生产配置拍板值：2.1 最多单列 10 个模块（防扁平模块分类刷屏）。"""
-    from report_agent.config import load_config
+    from test_report.config import load_config
     assert load_config().scope.top_modules == 10

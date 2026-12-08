@@ -10,11 +10,11 @@ import zipfile
 
 import pytest
 
-from report_agent.config import load_config
-from report_agent.report import docx_export
-from report_agent.report.docx_export import md_to_docx_bytes, pandoc_available
-from report_agent.tools import push_feishu
-from report_agent.tools.push_feishu import PushFeishuTool
+from test_report.config import load_config
+from test_report.report import docx_export
+from test_report.report.docx_export import md_to_docx_bytes, pandoc_available
+from test_report.tools import push_feishu
+from test_report.tools.push_feishu import PushFeishuTool
 
 # 1x1 PNG（可被 pandoc 解码并内嵌）
 _PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="

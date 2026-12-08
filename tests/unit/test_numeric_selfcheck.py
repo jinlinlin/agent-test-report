@@ -12,10 +12,10 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from report_agent.report.numeric_selfcheck import apply, headline_numbers
-from report_agent.report.renderer import render_report
-from report_agent.schemas.contracts import Conclusion, Integrity, StatsResult, Summary
-from report_agent.tools.render_report import RenderReportTool
+from test_report.report.numeric_selfcheck import apply, headline_numbers
+from test_report.report.renderer import render_report
+from test_report.schemas.contracts import Conclusion, Integrity, StatsResult, Summary
+from test_report.tools.render_report import RenderReportTool
 
 
 def _stats(**over) -> StatsResult:

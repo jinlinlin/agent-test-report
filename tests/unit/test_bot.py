@@ -9,8 +9,8 @@ import json
 import threading
 from types import SimpleNamespace
 
-from report_agent.bot.app import BotService, extract_text, format_result, serve
-from report_agent.config import load_config
+from test_report.bot.app import BotService, extract_text, format_result, serve
+from test_report.config import load_config
 
 CHAT = "oc_testgroup"
 

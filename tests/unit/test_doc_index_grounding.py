@@ -11,12 +11,12 @@ from __future__ import annotations
 from types import SimpleNamespace
 from urllib.parse import quote
 
-from report_agent.report.doc_index import (
+from test_report.report.doc_index import (
     DOC_INDEX_ROW_NAMES, parse_doc_link_blocks, resolve_project_doc_index,
 )
-from report_agent.report import templates as T
-from report_agent.tools.feishu_client import FeishuClient, FeishuError
-from report_agent.tools.render_report import RenderReportTool
+from test_report.report import templates as T
+from test_report.tools.feishu_client import FeishuClient, FeishuError
+from test_report.tools.render_report import RenderReportTool
 
 
 def _text_block(content: str = "", link_url: str = "") -> dict:
@@ -124,7 +124,7 @@ def test_read_doc_blocks_degrades_to_empty(monkeypatch):
 # ---- RenderReportTool 接线：开关守卫与合并优先级 ----
 
 def _stats():
-    from report_agent.schemas.contracts import StatsResult
+    from test_report.schemas.contracts import StatsResult
     return StatsResult()
 
 
@@ -138,7 +138,7 @@ def _cfg(enabled: bool):
 
 def test_tool_disabled_zero_network(monkeypatch):
     calls = []
-    monkeypatch.setattr("report_agent.tools.render_report.FeishuClient",
+    monkeypatch.setattr("test_report.tools.render_report.FeishuClient",
                         lambda f: calls.append(1))
     assert RenderReportTool(_cfg(False))._resolve_doc_index("UniResearch") == {}
     assert RenderReportTool(None)._resolve_doc_index("UniResearch") == {}
@@ -146,7 +146,7 @@ def test_tool_disabled_zero_network(monkeypatch):
 
 
 def test_tool_run_index_overrides_memory_not_version_keys(monkeypatch):
-    import report_agent.report.doc_index as di
+    import test_report.report.doc_index as di
     monkeypatch.setattr(di, "resolve_project_doc_index",
                         lambda client, p, kw: {"软件用户手册": "https://idx/handbook",
                                                 "UI 设计文档": "https://idx/ui"})

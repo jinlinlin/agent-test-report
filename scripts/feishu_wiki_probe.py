@@ -12,11 +12,11 @@
 import os
 import sys
 
-# 保证能 import report_agent（从仓库根运行时无需此步，双保险）
+# 保证能 import test_report（从仓库根运行时无需此步，双保险）
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from report_agent.config import load_config                      # noqa: E402
-from report_agent.tools.feishu_client import FeishuClient, FeishuError  # noqa: E402
+from test_report.config import load_config                      # noqa: E402
+from test_report.tools.feishu_client import FeishuClient, FeishuError  # noqa: E402
 
 
 def _client() -> FeishuClient:

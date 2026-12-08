@@ -6,9 +6,9 @@
 - 项目隔离：列 UniResearch 不混入一表通，反之亦然；
 - 项目名含混走「先精确后包含」；未知项目返回空候选。
 """
-from report_agent.config import load_config
-from report_agent.tools.mock_zentao import list_candidates
-from report_agent.tools.version_candidates import ListVersionCandidatesTool, _version_sort_key
+from test_report.config import load_config
+from test_report.tools.mock_zentao import list_candidates
+from test_report.tools.version_candidates import ListVersionCandidatesTool, _version_sort_key
 
 BASE = {"llm.use_native_fc": False, "zentao.mode": "mock", "trace.enabled": False, "charts.enabled": False}
 

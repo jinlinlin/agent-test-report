@@ -16,8 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from report_agent.config import load_config                      # noqa: E402
-from report_agent.tools.feishu_client import FeishuClient, FeishuError  # noqa: E402
+from test_report.config import load_config                      # noqa: E402
+from test_report.tools.feishu_client import FeishuClient, FeishuError  # noqa: E402
 
 TEXT = "【自检】测试报告机器人发送通道连通（这条由 scripts/feishu_bot_probe.py 发出，可忽略）"
 

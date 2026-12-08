@@ -7,12 +7,12 @@
 - RenderReportTool._bugs_browse_url：base_url/product_id 缺一即空串，命中则拼经典路由；
 - main._with_local_title：仅本地落盘补 H1，且幂等不重复加。
 """
-from report_agent.config import load_config
-from report_agent.main import _with_local_title
-from report_agent.report import templates as T
-from report_agent.report.renderer import render_report
-from report_agent.tools.render_report import RenderReportTool
-from report_agent.tools.statistics import compute_statistics
+from test_report.config import load_config
+from test_report.main import _with_local_title
+from test_report.report import templates as T
+from test_report.report.renderer import render_report
+from test_report.tools.render_report import RenderReportTool
+from test_report.tools.statistics import compute_statistics
 
 URL = "http://zentao.test/zentao/bug-browse-17-0-all.html"
 OLD_NOTE = ("说明：下列清单内嵌本版本需重点关注的两类缺陷（延期处理、激活待解决），字段与禅道一致；"

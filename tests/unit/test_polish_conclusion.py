@@ -3,9 +3,9 @@
 覆盖 A9 三判定：润色数字集合与输入一致；人为构造不一致时回退模板原文；
 开关关闭时工具不注册、链路行为与现状一致。全程使用 FakeLLM，不打真实 API。
 """
-from report_agent.config import load_config
-from report_agent.main import build_registry
-from report_agent.tools.polish_conclusion import PolishConclusionTool, extract_numbers
+from test_report.config import load_config
+from test_report.main import build_registry
+from test_report.tools.polish_conclusion import PolishConclusionTool, extract_numbers
 
 ORIGINAL = "依据激活 P1=0、P2 激活占比 6.00%，未满足发布准入标准，建议暂缓发布。"
 EVIDENCE = [

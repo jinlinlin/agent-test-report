@@ -1,12 +1,12 @@
 """本地图表生成（Phase 1）单元测试：同源出图、异常降级、渲染层图片行/占位回退。"""
 from pathlib import Path
 
-from report_agent.config import load_config
-from report_agent.report.charts import render_charts, _pie_pct, _pie_labels, _filter_nonzero
-from report_agent.report.renderer import render_report
-from report_agent.report import templates as T
-from report_agent.tools.render_report import RenderReportTool
-from report_agent.tools.statistics import compute_statistics
+from test_report.config import load_config
+from test_report.report.charts import render_charts, _pie_pct, _pie_labels, _filter_nonzero
+from test_report.report.renderer import render_report
+from test_report.report import templates as T
+from test_report.tools.render_report import RenderReportTool
+from test_report.tools.statistics import compute_statistics
 
 
 def _bug(module, severity, status, resolution="fixed", activated=0, opened_by="tester_a", resolved_by="dev_wang", opened_build="V5.0.0"):

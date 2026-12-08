@@ -4,7 +4,7 @@
 覆盖 classify_input：完整/只给项目/半截版本/全无线索四态，以及 resolved_version 拼接不重复项目词。
 开关 agent.interactive_clarify 默认关时 loop 不调用本函数，故本步不改动任何既有行为。
 """
-from report_agent.agent.planner import classify_input
+from test_report.agent.planner import classify_input
 
 PRODUCTS = ["UniResearch", "一表通"]
 
@@ -46,12 +46,12 @@ def test_version_without_project_is_incomplete():
 
 
 # ---- 交互澄清端到端（开关开启，脚本化 ask 注入答复）----
-from report_agent.agent.loop import ReportAgent
-from report_agent.agent.planner import build_planner
-from report_agent.config import load_config
-from report_agent.llm.client import LLMClient
-from report_agent.main import build_registry
-from report_agent.trace.tracer import Tracer
+from test_report.agent.loop import ReportAgent
+from test_report.agent.planner import build_planner
+from test_report.config import load_config
+from test_report.llm.client import LLMClient
+from test_report.main import build_registry
+from test_report.trace.tracer import Tracer
 
 OFF_BASE = {"llm.use_native_fc": False, "zentao.mode": "mock", "trace.enabled": False,
             "charts.enabled": False, "feishu.enabled": False, "report.polish_conclusion": False}

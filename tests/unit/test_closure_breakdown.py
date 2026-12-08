@@ -13,11 +13,11 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from report_agent.report.renderer import render_report
-from report_agent.schemas.contracts import StatsResult, Summary, VersionInfo
-from report_agent.tools import mock_zentao
-from report_agent.tools.statistics import _classify_closure, compute_statistics
-from report_agent.tools.zentao_bugs import GetVersionBugsTool
+from test_report.report.renderer import render_report
+from test_report.schemas.contracts import StatsResult, Summary, VersionInfo
+from test_report.tools import mock_zentao
+from test_report.tools.statistics import _classify_closure, compute_statistics
+from test_report.tools.zentao_bugs import GetVersionBugsTool
 
 
 def _vi(**over) -> dict:
@@ -81,7 +81,7 @@ def test_mock_v5_full_chain_split():
 # ---- 取数层：closedDate 规范化 ----
 
 def test_normalize_carries_closed_date():
-    from report_agent.config import load_config
+    from test_report.config import load_config
     tool = GetVersionBugsTool(load_config())
     raw = {"id": 1, "status": "closed", "closedDate": "2026-10-09T10:00:00Z"}
     assert tool._normalize(raw)["closedDate"] == "2026-10-09T10:00:00Z"
@@ -146,7 +146,7 @@ def _cfg(closure=False, selfcheck=False):
 
 
 def test_tool_wiring_gate():
-    from report_agent.tools.render_report import RenderReportTool
+    from test_report.tools.render_report import RenderReportTool
     st = _stats()
     off = RenderReportTool(_cfg(closure=False)).run(stats_obj=st, product_name="X", build="V1")
     assert off.ok and "4.1.2" not in off.data and off.meta["closure_breakdown"] is False

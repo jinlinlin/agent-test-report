@@ -17,8 +17,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-from report_agent.config import load_config
-from report_agent.main import build_agent
+from test_report.config import load_config
+from test_report.main import build_agent
 
 CASES_PATH = Path(__file__).with_name("cases.json")
 

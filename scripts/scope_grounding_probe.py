@@ -9,10 +9,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from report_agent.config import load_config  # noqa: E402
-from report_agent.report.cases import (  # noqa: E402
+from test_report.config import load_config  # noqa: E402
+from test_report.report.cases import (  # noqa: E402
     apply_module_groups, extract_scope_from_cases, extract_scope_from_rows)
-from report_agent.tools.feishu_client import FeishuClient, FeishuError  # noqa: E402
+from test_report.tools.feishu_client import FeishuClient, FeishuError  # noqa: E402
 
 
 def main():

@@ -8,7 +8,7 @@ import io
 
 import openpyxl
 
-from report_agent.report.cases import extract_scope_from_cases, extract_scope_from_rows
+from test_report.report.cases import extract_scope_from_cases, extract_scope_from_rows
 
 
 def _xlsx(rows):

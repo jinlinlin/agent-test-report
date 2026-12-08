@@ -5,17 +5,17 @@
 - 循环门控：推送成功写 feishu_doc_url；推送失败为非致命，报告仍 finished、不推翻为 failed。
 - NativeFCPlanner 确定性推送守卫：开启推送时不由模型裁量、未开启时不拦截。
 """
-from report_agent.agent.loop import ReportAgent
-from report_agent.agent.planner import NativeFCPlanner
-from report_agent.agent.planner import build_planner
-from report_agent.agent.state import AgentState
-from report_agent.config import load_config
-from report_agent.llm.client import LLMClient
-from report_agent.main import build_registry
-from report_agent.tools.base import Tool, ToolResult
-from report_agent.tools.push_feishu import PushFeishuTool, _doc_name
-from report_agent.tools.feishu_client import FeishuClient
-from report_agent.trace.tracer import Tracer
+from test_report.agent.loop import ReportAgent
+from test_report.agent.planner import NativeFCPlanner
+from test_report.agent.planner import build_planner
+from test_report.agent.state import AgentState
+from test_report.config import load_config
+from test_report.llm.client import LLMClient
+from test_report.main import build_registry
+from test_report.tools.base import Tool, ToolResult
+from test_report.tools.push_feishu import PushFeishuTool, _doc_name
+from test_report.tools.feishu_client import FeishuClient
+from test_report.trace.tracer import Tracer
 
 BASE = {"llm.use_native_fc": False, "zentao.mode": "mock", "trace.enabled": False}
 
@@ -221,7 +221,7 @@ class _VersionClient:
     def create_node(self, space, parent, title):
         self.created = True
         if self._create_raises:
-            from report_agent.tools.feishu_client import FeishuError
+            from test_report.tools.feishu_client import FeishuError
             raise FeishuError("权限不足", "error")
         return self._create_token
 

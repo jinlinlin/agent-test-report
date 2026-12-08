@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from report_agent.tools.feishu_client import FeishuClient, FeishuError
+from test_report.tools.feishu_client import FeishuClient, FeishuError
 
 
 def _client():

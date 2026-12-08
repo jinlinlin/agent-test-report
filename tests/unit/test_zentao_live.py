@@ -1,10 +1,10 @@
 """禅道 live 路径单元测试：用假客户端注入，验证解析/归一化/异常映射，无需真实服务器。"""
 import pytest
 
-from report_agent.config import load_config
-from report_agent.tools import zentao_client as zc
-from report_agent.tools.zentao_bugs import GetVersionBugsTool
-from report_agent.tools.zentao_version import GetVersionInfoTool
+from test_report.config import load_config
+from test_report.tools import zentao_client as zc
+from test_report.tools.zentao_bugs import GetVersionBugsTool
+from test_report.tools.zentao_version import GetVersionInfoTool
 
 BASE = {"llm.use_native_fc": False, "zentao.mode": "live", "zentao.base_url": "https://zt.test",
         "zentao.account": "ro", "zentao.password": "pw", "trace.enabled": False}
@@ -227,7 +227,7 @@ def test_parse_version():
 
 def test_extract_version_name_multisegment():
     """自然语言抽取版本号时，4 段版本号必须完整保留（回归：曾被截成 3 段）。"""
-    from report_agent.agent.planner import extract_version_name
+    from test_report.agent.planner import extract_version_name
     assert extract_version_name("帮我生成 助睿数智服务平台产品 V6.6.7.2 的测试报告") == "助睿数智服务平台产品 V6.6.7.2"
     assert extract_version_name("UniResearch V5.1.0") == "UniResearch V5.1.0"
 

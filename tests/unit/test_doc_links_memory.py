@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 
-from report_agent.memory.doc_links import DocLinkStore
+from test_report.memory.doc_links import DocLinkStore
 
 
 def test_register_and_lookup_roundtrip(tmp_path):

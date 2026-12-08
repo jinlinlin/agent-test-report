@@ -1,12 +1,12 @@
 """CLI 入口：输入版本名称 → 运行 Agent → 输出 Markdown 报告 + Trace。
 
 用法：
-    python -m report_agent.main "帮我生成 UniResearch V5.0.0 的测试报告"
-    python -m report_agent.main "UniResearch V5.0.0" --fault not_found
-    python -m report_agent.main "UniResearch V5.0.0" --max-steps 3
+    python -m test_report.main "帮我生成 UniResearch V5.0.0 的测试报告"
+    python -m test_report.main "UniResearch V5.0.0" --fault not_found
+    python -m test_report.main "UniResearch V5.0.0" --max-steps 3
 
 程序化入口（命令行 / 定时任务 / 飞书机器人共用同一内核，各调用方只换外壳）：
-    from report_agent.main import generate_report
+    from test_report.main import generate_report
     result = generate_report("UniResearch V5.1.0", mode="live", push=True)
     print(result["status"], result["feishu_url"], result["summary"])
 """

@@ -22,7 +22,7 @@ def _no_live_feishu_transport(monkeypatch):
     因此不改变任何被测语义。测试若自己 monkeypatch 了这些方法（或整个 FeishuClient/上层工具），
     测试体内的 patch 晚于本 fixture 写入，照常生效。
     """
-    from report_agent.tools.feishu_client import FeishuClient, FeishuError
+    from test_report.tools.feishu_client import FeishuClient, FeishuError
 
     def _blocked(self, *args, **kwargs):
         raise FeishuError("测试基线禁止真实飞书请求（请在测试内 stub 所需方法）", "error")

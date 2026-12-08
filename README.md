@@ -15,7 +15,7 @@ agent-test-report/
 ├── config/
 │   ├── settings.yaml          # 模型/最大步数/mock开关/禅道配置
 │   └── .env.example           # OPENAI_API_KEY / ZENTAO_TOKEN（只读）
-├── report_agent/
+├── test_report/
 │   ├── main.py                # CLI 入口：组装并运行 Agent，落盘报告与 Trace
 │   ├── config.py              # 配置加载（yaml + env + 点路径 overrides）
 │   ├── agent/                 # Agent 核心（ReAct 最小循环）
@@ -70,15 +70,15 @@ agent-test-report/
 pip install -r requirements.txt
 
 # 2. 离线跑通 V1-001（默认 mock 数据源，无需 API Key）
-python -m report_agent.main "帮我生成 UniResearch V5.0.0 的测试报告"
+python -m test_report.main "帮我生成 UniResearch V5.0.0 的测试报告"
 #   → output/UniResearch_V5.0.0.md 与 traces/UniResearch_V5.0.0.json
 
 # 3. 异常场景（故障注入）
-python -m report_agent.main "UniResearch V9.9.9" --fault not_found   # V1-002 版本不存在
-python -m report_agent.main "UniResearch V5.0.0" --fault timeout     # V1-003 超时
-python -m report_agent.main "UniResearch V5.0.0" --fault empty_bugs  # V1-004 缺陷为空
-python -m report_agent.main "UniResearch V5.0.0" --max-steps 2       # V1-005 步数超限
-python -m report_agent.main "帮我生成测试报告"                        # V1-007 缺版本名→澄清
+python -m test_report.main "UniResearch V9.9.9" --fault not_found   # V1-002 版本不存在
+python -m test_report.main "UniResearch V5.0.0" --fault timeout     # V1-003 超时
+python -m test_report.main "UniResearch V5.0.0" --fault empty_bugs  # V1-004 缺陷为空
+python -m test_report.main "UniResearch V5.0.0" --max-steps 2       # V1-005 步数超限
+python -m test_report.main "帮我生成测试报告"                        # V1-007 缺版本名→澄清
 
 # 4. 运行测试
 pytest -q
@@ -98,13 +98,13 @@ pytest -q
 2. 在 `config/settings.yaml` 里把 `zentao.mode` 改为 `live`（`base_url` 由 `.env` 的 `ZENTAO_BASE_URL` 覆盖，无需改 yaml）。
 3. **先跑自检**，确认禅道支持 `/api.php/v1` 并打印真实字段名：
    ```powershell
-   python -m report_agent.main --probe "UniResearch V5.0.0"
+   python -m test_report.main --probe "UniResearch V5.0.0"
    ```
    - 若报 `404 / 非 JSON`：说明该禅道未开启 RESTful API，需改用传统 `m/f` 接口或数据库只读直连（另做适配）。
    - 若成功：对照打印出的 `product 字段名` 与 `bug 字段名`，核对 `settings.yaml` 的 `field_module / field_severity / field_status / field_resolution / field_activated` 是否一致，不一致就改配置（**无需改代码**）。
 4. 正式生成：
    ```powershell
-   python -m report_agent.main "帮我生成 UniResearch V5.0.0 的测试报告" --mode live
+   python -m test_report.main "帮我生成 UniResearch V5.0.0 的测试报告" --mode live
    ```
 
 > **实测确认的取数模型（已在内网禅道实例验证）**：
@@ -137,7 +137,7 @@ FEISHU_WIKI_PARENT_NODE=<兜底默认落点 node_token>
 用法示例：
 
 ```powershell
-python -m report_agent.main "帮我生成 一表通项目 理工1.0.0 的测试报告" --mode live --push-feishu
+python -m test_report.main "帮我生成 一表通项目 理工1.0.0 的测试报告" --mode live --push-feishu
 ```
 
 > 前提：知识库「项目容器」下每个项目的子节点标题包含对应产品名（当前 Uniresearch / 一表通 均如此）。若某新产品在禅道的产品名与知识库子节点标题差异过大导致匹配失败，会回退默认落点并如实记录，后续再考虑别名映射（本期不做手工别名表）。
@@ -150,7 +150,7 @@ python -m report_agent.main "帮我生成 一表通项目 理工1.0.0 的测试�
 - **软件工程师（开发、运维）**：本版本缺陷的解决人 `resolvedBy` 去重。
 - **项目负责人**：从产品对象取，但需先在配置里指定字段名（`zentao.field_product_owner`，如 `PO`/`PM`）；**未配置时一律留【待补充】，不默认猜字段以免张冠李戴**。
 
-禅道 REST 把 `openedBy/resolvedBy`（及产品负责人字段）返回为**用户对象**（含 `realname`/`account`/`id`），系统统一取 `realname` 作为显示名（无则退 `account`）。字段名可配置（`settings.yaml` 的 `zentao.field_opened_by` / `field_resolved_by` / `field_product_owner`）。跑 `python -m report_agent.main --probe` 会打印产品对象及其**疑似负责人字段**（值为用户对象或键名含 owner/PO/PM/RD 的项），据此把正确键名填进 `field_product_owner`（或 `.env` 的 `ZENTAO_FIELD_PRODUCT_OWNER`）。取不到任何人员时对应格标【待补充】。
+禅道 REST 把 `openedBy/resolvedBy`（及产品负责人字段）返回为**用户对象**（含 `realname`/`account`/`id`），系统统一取 `realname` 作为显示名（无则退 `account`）。字段名可配置（`settings.yaml` 的 `zentao.field_opened_by` / `field_resolved_by` / `field_product_owner`）。跑 `python -m test_report.main --probe` 会打印产品对象及其**疑似负责人字段**（值为用户对象或键名含 owner/PO/PM/RD 的项），据此把正确键名填进 `field_product_owner`（或 `.env` 的 `ZENTAO_FIELD_PRODUCT_OWNER`）。取不到任何人员时对应格标【待补充】。
 
 ### 一·d、缺陷清单（第 6 节）内嵌为飞书多维表格
 

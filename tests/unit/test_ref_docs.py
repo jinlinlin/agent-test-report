@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from report_agent.report import templates as T
-from report_agent.report.renderer import render_report
-from report_agent.schemas.contracts import StatsResult
-from report_agent.tools.feishu_client import FeishuClient
-from report_agent.tools.render_report import RenderReportTool
+from test_report.report import templates as T
+from test_report.report.renderer import render_report
+from test_report.schemas.contracts import StatsResult
+from test_report.tools.feishu_client import FeishuClient
+from test_report.tools.render_report import RenderReportTool
 
 
 # ---- templates：表格渲染 ----

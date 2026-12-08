@@ -2,12 +2,12 @@
 
 统一用确定性规划器（关闭 LLM），保证离线可复现。
 """
-from report_agent.agent.loop import ReportAgent
-from report_agent.agent.planner import build_planner
-from report_agent.config import load_config
-from report_agent.llm.client import LLMClient
-from report_agent.main import build_registry
-from report_agent.trace.tracer import Tracer
+from test_report.agent.loop import ReportAgent
+from test_report.agent.planner import build_planner
+from test_report.config import load_config
+from test_report.llm.client import LLMClient
+from test_report.main import build_registry
+from test_report.trace.tracer import Tracer
 
 BASE = {"llm.use_native_fc": False, "zentao.mode": "mock", "trace.enabled": False, "charts.enabled": False}
 

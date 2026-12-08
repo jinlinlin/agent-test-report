@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from report_agent.config import load_config
-from report_agent.report.cases import apply_module_groups
-from report_agent.schemas.contracts import ModuleDist, StatsResult
-from report_agent.tools.feishu_client import FeishuClient
-from report_agent.tools.render_report import RenderReportTool
+from test_report.config import load_config
+from test_report.report.cases import apply_module_groups
+from test_report.schemas.contracts import ModuleDist, StatsResult
+from test_report.tools.feishu_client import FeishuClient
+from test_report.tools.render_report import RenderReportTool
 
 _GROUPS = (
     ("云文档-文档类型与管理", ("Excel文档", "Word文档", "云文档类型扩展")),

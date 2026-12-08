@@ -25,7 +25,7 @@ from ..main import generate_report
 from ..report.templates import NO_TEST_CASES_NOTICE
 from ..tools.feishu_client import FeishuClient
 
-log = logging.getLogger("report_agent.bot")
+log = logging.getLogger("test_report.bot")
 
 HELP_TEXT = "用法示例：帮我生成 UniResearch V5.1.0 的测试报告"
 

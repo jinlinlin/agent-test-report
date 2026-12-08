@@ -7,12 +7,12 @@
 3) llm_intent_fallback 开关：规则未命中时 LLM 仅在程序给的候选集内翻译，
    答复越界一律丢弃退回反问；开关关闭时不产生任何额外 LLM 调用、行为逐字不变。
 """
-from report_agent.agent.loop import ReportAgent
-from report_agent.agent.planner import build_planner, classify_input
-from report_agent.config import load_config
-from report_agent.llm.client import LLMClient
-from report_agent.main import build_registry
-from report_agent.trace.tracer import Tracer
+from test_report.agent.loop import ReportAgent
+from test_report.agent.planner import build_planner, classify_input
+from test_report.config import load_config
+from test_report.llm.client import LLMClient
+from test_report.main import build_registry
+from test_report.trace.tracer import Tracer
 
 PRODUCTS = ["UniResearch", "一表通项目"]
 

@@ -7,9 +7,9 @@
 import time
 from types import SimpleNamespace
 
-from report_agent.tools.feishu_client import FeishuClient, FeishuError
-from report_agent.tools.push_feishu import PushFeishuTool
-from report_agent.config import FeishuConfig
+from test_report.tools.feishu_client import FeishuClient, FeishuError
+from test_report.tools.push_feishu import PushFeishuTool
+from test_report.config import FeishuConfig
 
 
 def _text_block(bid, content):

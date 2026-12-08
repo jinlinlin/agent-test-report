@@ -12,15 +12,15 @@
 """
 from __future__ import annotations
 
-from report_agent.report import templates as T
-from report_agent.report.cases import (
+from test_report.report import templates as T
+from test_report.report.cases import (
     apply_module_groups,
     extract_scope_from_rows,
     summarize_case_exec,
 )
-from report_agent.report.renderer import render_report
-from report_agent.schemas.contracts import StatsResult
-from report_agent.tools.statistics import compute_statistics
+from test_report.report.renderer import render_report
+from test_report.schemas.contracts import StatsResult
+from test_report.tools.statistics import compute_statistics
 
 
 def _rows():

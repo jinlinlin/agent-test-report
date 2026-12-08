@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from report_agent.agent.loop import ReportAgent
-from report_agent.memory.doc_links import DocLinkStore
-from report_agent.report import templates as T
-from report_agent.schemas.contracts import StatsResult
-from report_agent.tools.feishu_client import FeishuClient
-from report_agent.tools.render_report import RenderReportTool
+from test_report.agent.loop import ReportAgent
+from test_report.memory.doc_links import DocLinkStore
+from test_report.report import templates as T
+from test_report.schemas.contracts import StatsResult
+from test_report.tools.feishu_client import FeishuClient
+from test_report.tools.render_report import RenderReportTool
 
 
 class _NullTracer:

@@ -11,15 +11,15 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from report_agent.report.renderer import render_report
-from report_agent.report.test_env import (
+from test_report.report.renderer import render_report
+from test_report.report.test_env import (
     ENV_ROW_NAMES, collect_env_candidates, parse_env_rows,
     render_env_table, resolve_test_env,
 )
-from report_agent.report import templates as T
-from report_agent.schemas.contracts import StatsResult
-from report_agent.tools.feishu_client import FeishuClient, FeishuError
-from report_agent.tools.render_report import RenderReportTool
+from test_report.report import templates as T
+from test_report.schemas.contracts import StatsResult
+from test_report.tools.feishu_client import FeishuClient, FeishuError
+from test_report.tools.render_report import RenderReportTool
 
 # 实测正文形态（UniResearch 相关账号及说明文档 → Uniresearch测试环境及账号）
 _ENV_DOC = """
@@ -190,7 +190,7 @@ def test_tool_disabled_touches_nothing():
 
 
 def test_tool_run_meta_and_fill(monkeypatch):
-    import report_agent.report.test_env as te
+    import test_report.report.test_env as te
     monkeypatch.setattr(te, "resolve_test_env", lambda client, product, keywords:
                         {"rows": {"测试环境": {"url": "http://y.cn", "creds": "c/d"}},
                          "source_title": "S", "url": "https://x/wiki/N"})

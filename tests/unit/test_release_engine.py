@@ -1,6 +1,6 @@
 """发布建议规则引擎单元测试（对应需求文档 8.2 U-002~U-005）。"""
-from report_agent.rules.release_engine import evaluate
-from report_agent.schemas.contracts import LevelStatus
+from test_report.rules.release_engine import evaluate
+from test_report.schemas.contracts import LevelStatus
 
 
 def _dist(p1=0, p2=0, p3=0, p4=0):

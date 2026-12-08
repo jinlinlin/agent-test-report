@@ -17,13 +17,13 @@ from types import SimpleNamespace
 
 import openpyxl
 
-from report_agent.report.cases import (
+from test_report.report.cases import (
     apply_display_columns, apply_module_groups, extract_scope_from_rows,
 )
-from report_agent.report.templates import scope_table
-from report_agent.schemas.contracts import StatsResult
-from report_agent.tools.feishu_client import FeishuClient
-from report_agent.tools.render_report import RenderReportTool
+from test_report.report.templates import scope_table
+from test_report.schemas.contracts import StatsResult
+from test_report.tools.feishu_client import FeishuClient
+from test_report.tools.render_report import RenderReportTool
 
 
 def _rows(data, header=("用例编号", "所属模块", "模块分类", "用例名称", "执行结果")):

@@ -29,7 +29,7 @@ zentao:
   # 账号密码换 token（推荐放 .env 的 ZENTAO_ACCOUNT/ZENTAO_PASSWORD，不要写在这里）
   account: ""
   password: ""
-  # 字段映射：不同禅道版本字段名可能不同，先用 `python -m report_agent.main --probe` 打印真实字段名再核对调整
+  # 字段映射：不同禅道版本字段名可能不同，先用 `python -m test_report.main --probe` 打印真实字段名再核对调整
   field_product_name: "name"
   field_product_desc: "desc"
   field_module: "module"          # 列表接口返回模块 ID；真实名称逐条从 /bugs/{id} 的 moduleTitle 取
@@ -83,7 +83,7 @@ feishu:
 
 bot:
   # 飞书应用机器人入口（长连接收自然语言 → generate_report → 回消息）。默认关：不开就完全不建连接。
-  # 启动：python -m report_agent.bot（需先在开发者后台开机器人能力 + 事件订阅 im.message.receive_v1
+  # 启动：python -m test_report.bot（需先在开发者后台开机器人能力 + 事件订阅 im.message.receive_v1
   # 选长连接 + 申请 im:message 类权限并发版，再把应用加进目标群）。
   enabled: false
   # 机器人产出的报告是否推飞书知识库：true=回 wiki 链接（同事看的就是这个）；false=只回本地路径。

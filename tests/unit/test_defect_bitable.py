@@ -6,16 +6,16 @@
 - C 内嵌：FeishuClient.embed_defect_bitable 编排（每组各插一块/清理默认列行/建列/改名/灌记录）；
   RenderReportTool._defect_embed_mode 门控；PushFeishuTool._embed_defects 门控与成功返回。
 """
-from report_agent.config import load_config
-from report_agent.report.renderer import (
+from test_report.config import load_config
+from test_report.report.renderer import (
     DEFECT_FIELD_SPECS,
     bug_to_fields,
     render_report,
 )
-from report_agent.schemas.contracts import BugRow
-from report_agent.tools import render_report as rr
-from report_agent.tools.feishu_client import FeishuClient
-from report_agent.tools.statistics import compute_statistics
+from test_report.schemas.contracts import BugRow
+from test_report.tools import render_report as rr
+from test_report.tools.feishu_client import FeishuClient
+from test_report.tools.statistics import compute_statistics
 
 BASE = {"llm.use_native_fc": False, "zentao.mode": "mock", "trace.enabled": False}
 
@@ -65,7 +65,7 @@ def test_section6_both_empty_no_section():
 
 
 # ---- C 方案：文档内嵌多维表格块 ----
-from report_agent.tools import push_feishu as pf
+from test_report.tools import push_feishu as pf
 
 
 def test_section6_inline_note_no_link_no_wide_table():

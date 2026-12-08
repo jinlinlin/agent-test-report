@@ -6,13 +6,13 @@
 build 非空为前提；live 一直提供这两字段而 mock 缺失，导致这些分支离线不可测。
 本文件把「mock 必须携带路由字段」钉为回归不变量。
 """
-from report_agent.agent.loop import ReportAgent
-from report_agent.agent.planner import build_planner
-from report_agent.config import load_config
-from report_agent.llm.client import LLMClient
-from report_agent.main import build_registry
-from report_agent.trace.tracer import Tracer
-from report_agent.tools.mock_zentao import MOCK_VERSIONS, fetch_version
+from test_report.agent.loop import ReportAgent
+from test_report.agent.planner import build_planner
+from test_report.config import load_config
+from test_report.llm.client import LLMClient
+from test_report.main import build_registry
+from test_report.trace.tracer import Tracer
+from test_report.tools.mock_zentao import MOCK_VERSIONS, fetch_version
 
 BASE = {"llm.use_native_fc": False, "zentao.mode": "mock", "trace.enabled": False, "charts.enabled": False}
 

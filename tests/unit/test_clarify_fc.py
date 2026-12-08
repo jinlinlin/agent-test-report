@@ -8,11 +8,11 @@
 - 澄清回合候选集与答复写入 Trace（type=clarify_round），格式沿用现有字段。
 构造 ReportAgent 直接调 _resolve_with_clarify（planner 未参与澄清，传 None 即可），不触发完整取数链路。
 """
-from report_agent.agent.loop import ReportAgent
-from report_agent.agent.state import AgentState
-from report_agent.config import load_config
-from report_agent.main import build_registry
-from report_agent.trace.tracer import Tracer
+from test_report.agent.loop import ReportAgent
+from test_report.agent.state import AgentState
+from test_report.config import load_config
+from test_report.main import build_registry
+from test_report.trace.tracer import Tracer
 
 BASE = {"zentao.mode": "mock", "trace.enabled": False, "charts.enabled": False,
         "feishu.enabled": False, "report.polish_conclusion": False,

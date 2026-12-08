@@ -1,5 +1,5 @@
 """统计工具单元测试（对应需求文档 8.2 的 U-xxx）。"""
-from report_agent.tools.statistics import (
+from test_report.tools.statistics import (
     collect_people,
     compute_statistics,
     status_bucket,
@@ -197,7 +197,7 @@ def test_developers_exclude_testers_and_owner():
 
 def test_render_31_marks_placeholder_when_no_project_owner():
     """渲染层：有提交/解决人则填入，项目负责人缺失时标【待补充】。"""
-    from report_agent.report.renderer import render_report
+    from test_report.report.renderer import render_report
     bugs = [
         {"module": "/A", "severity": 3, "status": "closed", "resolution": "fixed",
          "activatedCount": 0, "openedBuild": "V5.1.0", "openedBy": "tester_a", "resolvedBy": "dev_wang"},
@@ -237,8 +237,8 @@ def test_defect_lists_counts_match_summary():
 
 def test_defect_table_sanitizes_and_maps():
     """渲染：去 HTML 标签、竖线转义、枚举中文化；空清单返回提示语。"""
-    from report_agent.report.renderer import _defect_table, _clean_cell
-    from report_agent.schemas.contracts import BugRow
+    from test_report.report.renderer import _defect_table, _clean_cell
+    from test_report.schemas.contracts import BugRow
     assert _clean_cell("<p>a | b</p>") == "a ｜ b"
     row = BugRow(id=9, module="/M", title="T", priority=2, type="codeerror",
                  steps="<div>步骤1</div>", status="active", opened_by="张三",
