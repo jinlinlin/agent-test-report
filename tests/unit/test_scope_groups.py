@@ -141,10 +141,8 @@ def test_render_tool_without_groups_unchanged(monkeypatch):
 # ---- 生产配置的数据完整性（拍板值防手滑）----
 
 
-def test_settings_module_groups_are_consistent():
+def test_settings_module_groups_disabled_for_raw_functionpoint():
+    """2026-12-07 用户拍板：2.1 功能点列取「模块分类」逐字原值（与 Excel 对得上、免维护），
+    故生产配置停用归并——module_groups 必须为空（原 4 组映射已在 settings.yaml 注释保留，可回滚）。"""
     groups = load_config().scope.module_groups
-    assert [name for name, _ in groups] == ["云文档-文档类型与管理", "云文档-分享与协作",
-                                            "第三方集成-飞书应用", "第三方集成-文档同步"]
-    members = [m for _n, ms in groups for m in ms]
-    assert len(members) == len(set(members)) == 33  # 无重复声明，覆盖 V5.2.0 全部 33 个模块分类
-    assert all(name and ms for name, ms in groups)
+    assert groups == ()

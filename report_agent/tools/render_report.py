@@ -40,18 +40,19 @@ class RenderReportTool(Tool):
         # 并在 meta 标记供回复消息附带告知；开关未启用时维持占位表现状，行为与旧版逐字一致。
         scope_on = bool(getattr(getattr(self.cfg, "scope", None), "enabled", False)) if self.cfg is not None else False
         no_test_cases = scope_on and not test_scope
-        # scope.exec_stats 开启且接地到用例时，把用例聚合行汇总为执行概况（供 2.1 用例条数文字 + 3.3）；
-        # 关时 case_summary=None，渲染输出与现状逐字一致。
-        case_summary = None
         scope_cfg = getattr(self.cfg, "scope", None) if self.cfg is not None else None
-        if test_scope and scope_cfg is not None and getattr(scope_cfg, "exec_stats", False):
-            from ..report.cases import summarize_case_exec
-            case_summary = summarize_case_exec(test_scope)
         # 2.1 三列形态（scope.category_col）：开关开且接地到的每一行都带非空所属模块才三列；
         # 未接地（占位表）时跟随开关；接地到但用表无「所属模块」列/有行未填 → 回退两列，不编造 owner。
         three_col_cfg = bool(scope_cfg is not None and getattr(scope_cfg, "category_col", False))
         scope_three_col = three_col_cfg and (
             not test_scope or all(str(r.get("owner", "") or "").strip() for r in test_scope))
+        # scope.exec_stats 开启且接地到用例时，把用例聚合行汇总为执行概况（供 2.1 用例条数文字 + 3.3）；
+        # 关时 case_summary=None，渲染输出与现状逐字一致。3.3 模块列口径跟随 2.1：三列形态按「所属模块」
+        # (owner) 聚合、两列形态按组名(module) 聚合，与 2.1 模块列取值保持一致（用户 2026-12-07 拍板）。
+        case_summary = None
+        if test_scope and scope_cfg is not None and getattr(scope_cfg, "exec_stats", False):
+            from ..report.cases import summarize_case_exec
+            case_summary = summarize_case_exec(test_scope, by_owner=scope_three_col)
         embed = self._defect_embed_mode(stats_obj)
         # V2-6 关闭构成展示开关（默认关；关时 4.1.2 整节不出现，渲染与现状逐字一致）
         closure = bool(self.cfg is not None and getattr(getattr(self.cfg, "report", None), "closure_breakdown", False))

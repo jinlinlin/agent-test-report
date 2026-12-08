@@ -18,10 +18,12 @@
 （`scope.module_groups`，只存组名与成员模块名）把细模块归并到一级菜单，见 `apply_module_groups`：
 归并只改名与相加，成员名逐字引用，不生成任何新名称。
 
-2.1 三列形态（模块 | 分类 | 描述，2026-11-20 用户拍板）：用例表新增「所属模块」列后，
-模块列逐字读该列（不再从组名拆），分类列=组名（开头与所属模块相同的前缀剥掉，见 `apply_display_columns`）。
-提取按 (所属模块, 模块分类) 二元组为聚合键；组内多分类共用所属模块时，sheets 合并单元格只有首格有值，
-空值沿用最近的非空所属模块（合并单元格的表格语义，非臆造）；组跨多个所属模块时按模块拆行、不合并。
+2.1 三列形态（所属模块 | 功能点 | 描述，2026-12-07 用户拍板）：用例表新增「所属模块」列后，
+所属模块列逐字读该列（不再从组名拆），功能点列=用例表「模块分类」逐字原值（如「Excel文档」，与 Excel
+对得上、免维护）——停用 scope.module_groups 归并后 module 即原值，apply_display_columns 因不以「所属模块-」
+开头而整名保留（仍保留剥前缀规则以兼容层级路径写法）。提取按 (所属模块, 模块分类) 二元组为聚合键；
+组内多功能点共用所属模块时，sheets 合并单元格只有首格有值，空值沿用最近的非空所属模块（合并单元格的
+表格语义，非臆造）；组跨多个所属模块时按模块拆行、不合并。
 """
 from __future__ import annotations
 
@@ -329,13 +331,20 @@ def apply_display_columns(scope: Optional[List[Dict[str, object]]]) -> List[Dict
     return out
 
 
-def summarize_case_exec(scope: Optional[List[Dict[str, object]]]) -> Optional[Dict[str, object]]:
+def summarize_case_exec(scope: Optional[List[Dict[str, object]]],
+                        by_owner: bool = False) -> Optional[Dict[str, object]]:
     """把按模块的用例聚合行汇总为「用例执行概况」（供 3.3 与 2.1 用例数列使用）。
 
     只把已有分桶相加并算两个百分比，不发明任何新事实（渲染层不做计算、只搬运本函数产出的数值）：
     - 已执行 executed = passed+failed+blocked+other（未识别非空值计入已执行但归 other，不并进通过）；
     - 执行率 = 已执行 ÷ 用例总数；通过率 = 通过 ÷ 已执行（与缺陷修复覆盖率同为两位小数）；
     - exec_available=False（用表无「执行结果」列或全空）时仍返回总数与分模块用例数，但通过率置空由上层如实标注。
+
+    by_owner（2026-12-07 用户需求：3.3 模块列与 2.1 三列表模块列口径对齐）——只改 by_module 的聚合维度，
+    总量与全局分桶（total/executed/pass_rate…）与维度无关、两种口径完全相同：
+    - True：by_module 按「所属模块」(owner) 聚合，同一所属模块下各分类的用例数与执行分桶**相加合并为一行**，
+      module 列取所属模块名（owner 为空的行回退用 module 兜底；三列门控已保证每行 owner 非空）；
+    - False（默认）：by_module 逐聚合行输出，module=组名/一级菜单，行为与本参数上线前逐字一致。
     scope 为空返回 None。
     """
     if not scope:
@@ -343,23 +352,47 @@ def summarize_case_exec(scope: Optional[List[Dict[str, object]]]) -> Optional[Di
     total = 0
     agg = {k: 0 for k in _EXEC_KEYS}
     exec_available = False
-    by_module: List[Dict[str, object]] = []
     for r in scope:
-        cc = _as_count(r.get("case_count"))
-        total += cc
-        row_exec = bool(r.get("exec_available"))
-        exec_available = exec_available or row_exec
-        buckets = {k: _as_count(r.get(k)) for k in _EXEC_KEYS}
+        total += _as_count(r.get("case_count"))
+        exec_available = exec_available or bool(r.get("exec_available"))
         for k in _EXEC_KEYS:
-            agg[k] += buckets[k]
-        executed = buckets["passed"] + buckets["failed"] + buckets["blocked"] + buckets["other"]
-        by_module.append({
-            "module": str(r.get("module", "")).strip(),
-            "case_count": cc,
-            "executed": executed,
-            **buckets,
-            "pass_rate": _pct(buckets["passed"], executed) if (row_exec and executed) else "",
-        })
+            agg[k] += _as_count(r.get(k))
+
+    by_module: List[Dict[str, object]] = []
+    if by_owner:
+        # 按所属模块聚合：dict 保插入序（首次出现序），同一所属模块的用例数与执行分桶相加合并为一行
+        index: Dict[str, Dict[str, object]] = {}
+        for r in scope:
+            key = str(r.get("owner", "") or "").strip() or str(r.get("module", "") or "").strip()
+            slot = index.get(key)
+            if slot is None:
+                slot = {"module": key, "case_count": 0, "_row_exec": False,
+                        **{k: 0 for k in _EXEC_KEYS}}
+                index[key] = slot
+                by_module.append(slot)
+            slot["case_count"] = _as_count(slot["case_count"]) + _as_count(r.get("case_count"))
+            slot["_row_exec"] = bool(slot["_row_exec"]) or bool(r.get("exec_available"))
+            for k in _EXEC_KEYS:
+                slot[k] = _as_count(slot[k]) + _as_count(r.get(k))
+        for slot in by_module:
+            row_exec = bool(slot.pop("_row_exec"))
+            executed = (slot["passed"] + slot["failed"] + slot["blocked"] + slot["other"])
+            slot["executed"] = executed
+            slot["pass_rate"] = _pct(slot["passed"], executed) if (row_exec and executed) else ""
+    else:
+        for r in scope:
+            cc = _as_count(r.get("case_count"))
+            row_exec = bool(r.get("exec_available"))
+            buckets = {k: _as_count(r.get(k)) for k in _EXEC_KEYS}
+            executed = buckets["passed"] + buckets["failed"] + buckets["blocked"] + buckets["other"]
+            by_module.append({
+                "module": str(r.get("module", "")).strip(),
+                "case_count": cc,
+                "executed": executed,
+                **buckets,
+                "pass_rate": _pct(buckets["passed"], executed) if (row_exec and executed) else "",
+            })
+
     executed = agg["passed"] + agg["failed"] + agg["blocked"] + agg["other"]
     return {
         "exec_available": exec_available,

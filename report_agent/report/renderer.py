@@ -87,7 +87,7 @@ def _closure_breakdown_table(stats: StatsResult) -> str:
 
 
 def _tester_table(stats: StatsResult) -> str:
-    """3.1 测试人员表：由本版本缺陷 openedBy/resolvedBy 如实聚合；无数据则标【待补充】。"""
+    """3.1 参与人员表：由本版本缺陷 openedBy/resolvedBy 如实聚合；无数据则标【待补充】。"""
     p = stats.people
 
     def _names(lst):
@@ -119,7 +119,7 @@ def _case_exec_section(case_summary: Dict) -> str:
             f"通过 {_b(cs['passed'])} 条、失败 {_b(cs['failed'])} 条、阻塞 {_b(cs['blocked'])} 条、未执行 {_b(cs['not_run'])} 条"
             f"{other_part}，执行通过率为 {_b(cs['pass_rate'])}（通过 ÷ 已执行）。\n"
         )
-        lines.append("| 模块 | 用例数 | 已执行 | 通过 | 失败 | 阻塞 | 未执行 | 通过率 |")
+        lines.append("| 所属模块 | 用例数 | 已执行 | 通过 | 失败 | 阻塞 | 未执行 | 通过率 |")
         lines.append("| ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |")
         for m in cs.get("by_module") or []:
             lines.append(
@@ -318,7 +318,7 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
     if not no_test_cases:
         parts.append("## 2.1 测试范围\n")
         if test_scope:
-            # V2-4：从本版本目录下的测试用例表接地提取的范围（三列形态：模块=所属模块列、分类=组名剥前缀；
+            # V2-4：从本版本目录下的测试用例表接地提取的范围（三列形态：所属模块=owner列、功能点=模块分类原值；
             # 两列形态：模块=菜单目录、描述=功能点；scope_three_col 由工具层按 owner 接地情况门控）
             # scope_top_modules>0 且条目数超它时收敛为前 N 行 + 「其他」行（用例数只用于排序，不上表）
             parts.append(T.scope_table(test_scope, top_modules=scope_top_modules,
@@ -347,7 +347,7 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
 
     # 3. 执行结果情况记录
     parts.append("# 3. 执行结果情况记录\n")
-    parts.append("## 3.1 测试人员\n")
+    parts.append("## 3.1 参与人员\n")
     parts.append(_tester_table(stats) + "\n")
     parts.append("## 3.2 测试时间\n")
     parts.append("| 测试阶段 | 开始时间 | 结束时间 |")

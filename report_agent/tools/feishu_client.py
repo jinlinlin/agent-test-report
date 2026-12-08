@@ -509,15 +509,18 @@ class FeishuClient:
             page = data.get("page_token", "")
         return items
 
-    def find_doc_urls(self, product_name: str, build: str, titles: List[str]) -> Dict[str, Dict[str, str]]:
+    def find_doc_urls(self, product_name: str, build: str, titles: List[str]) -> Dict[str, Any]:
         """在“项目+版本”目录下按标题检索文档，返回 {标题: {"title": 节点真实名, "url": 知识库链接}}（未命中则该项缺失）。
 
         严格限定作用域以防跨版本/跨项目张冠李戴：
         产品名→同名产品子节点（模糊包含，与推送落点一致）→版本号→**同版本号**版本目录（目录名可带括注后缀，只找不建）；
         任一环节缺失即返回空，**绝不退而搜父层/其他版本**。仅拼 node_token 生成链接，不读文档正文。
+
+        返回结构：某标题在版本目录下**唯一命中**时值为 {"title","url"} 单个链接项；命中**多份**
+        （同目录存在多个命名含该关键词的文档）时值为 [{"title","url"}, ...] 列表——全部收录、按目录顺序、同一节点去重。
         """
         f = self.f
-        out: Dict[str, Dict[str, str]] = {}
+        out: Dict[str, Any] = {}
         if not (product_name and build and f.wiki_space_id and f.wiki_projects_parent):
             return out
         project_node = self.find_child_by_title(f.wiki_space_id, f.wiki_projects_parent, product_name)
@@ -527,21 +530,30 @@ class FeishuClient:
         if not version_node:  # 未找到该版本目录→不向下猜，直接空（避免拿到别的版本）
             return out
         nodes = self.list_nodes(f.wiki_space_id, version_node)
+        base = f.doc_base_url.rstrip('/')
         for want in titles:
-            node = self._match_child_node(nodes, want)
-            if node and node.get("node_token"):
-                out[want] = {
+            links: List[Dict[str, str]] = []
+            seen: set = set()
+            for node in self._match_child_nodes(nodes, want):
+                token = node.get("node_token")
+                if not token or token in seen:  # 无 token / 同一节点重复命中→跳过，不重复贴同一链接
+                    continue
+                seen.add(token)
+                links.append({
                     "title": str(node.get("title") or want).strip(),
-                    "url": f"{f.doc_base_url.rstrip('/')}/wiki/{node.get('node_token', '')}",
-                }
+                    "url": f"{base}/wiki/{token}",
+                })
+            if links:  # 单命中保持 {title,url}（向后兼容）；多命中返回列表全部收录
+                out[want] = links[0] if len(links) == 1 else links
         return out
 
     @staticmethod
-    def _match_child_node(nodes: List[Dict[str, Any]], title: str, obj_type: str = "") -> Dict[str, Any]:
-        """在节点列表中找标题**包含**目标名的文档节点，返回该节点 dict（无则空 dict）。
+    def _match_child_nodes(nodes: List[Dict[str, Any]], title: str, obj_type: str = "") -> List[Dict[str, Any]]:
+        """在节点列表中找**所有**标题包含目标名的文档节点，按原顺序返回列表（无则空列表）。
 
-        obj_type 非空时仅匹配该类型节点（如 `file`）：下载用例表场景须精确锁定上传的 xlsx 附件，
-        跳过同目录下思维导图 mindnote / docx 等同名异类型节点。
+        与 _match_child_node 共用同一套归一化包含匹配规则，差别仅在返回全部命中而非首个：
+        供 §1.3 参考文档检索收录同版本目录下的多份同类文档（如多份测试大纲/测试用例）。
+        obj_type 非空时仅匹配该类型节点（如 `file`）：精确锁定某类附件，跳过同名异类型节点。
         """
         def _n(s: str) -> str:
             s = str(s or "").lower()
@@ -551,13 +563,20 @@ class FeishuClient:
 
         needle = _n(title)
         if not needle:
-            return {}
-        for node in nodes:
-            if obj_type and str(node.get("obj_type", "")) != obj_type:
-                continue
-            if needle in _n(node.get("title", "")):
-                return node
-        return {}
+            return []
+        return [node for node in nodes
+                if (not obj_type or str(node.get("obj_type", "")) == obj_type)
+                and needle in _n(node.get("title", ""))]
+
+    @staticmethod
+    def _match_child_node(nodes: List[Dict[str, Any]], title: str, obj_type: str = "") -> Dict[str, Any]:
+        """取标题包含目标名的**首个**文档节点（无则空 dict）；需收录全部同类命中见 _match_child_nodes。
+
+        obj_type 非空时仅匹配该类型节点（如 `file`）：下载用例表场景须精确锁定上传的 xlsx 附件，
+        跳过同目录下思维导图 mindnote / docx 等同名异类型节点。
+        """
+        hits = FeishuClient._match_child_nodes(nodes, title, obj_type)
+        return hits[0] if hits else {}
 
     # ---- 版本目录节点定位（只读，供 V2-4 测试范围接地下载用例表）----
     def find_doc_obj_token(self, product_name: str, build: str, title: str, obj_type: str = "") -> str:
@@ -710,10 +729,10 @@ class FeishuClient:
         # (表头须全部命中的关键词组, 各列占比[, 该表总宽px]) —— 按顺序取首个「列数一致且关键词全命中」的版式
         # 第三项省略时用默认 _WIDTH_TOTAL_PX（正文列宽）；显式指定则把该表整体加宽到正文列宽之外
         (("模块", "描述"), (0.20, 0.80)),                     # 2.1 测试范围（两列）
-        (("模块", "分类"), (0.16, 0.20, 0.64)),                # 2.1 测试范围（三列：模块|分类|描述，scope.category_col）
-        (("模块", "用例数", "通过率"), (0.22, 0.10, 0.11, 0.10, 0.10, 0.10, 0.11, 0.15)),  # 3.3 测试用例执行概况
+        (("所属模块", "功能点"), (0.16, 0.20, 0.64)),                # 2.1 测试范围（三列：所属模块|功能点|描述，scope.category_col）
+        (("所属模块", "用例数", "通过率"), (0.22, 0.10, 0.11, 0.10, 0.10, 0.10, 0.11, 0.15)),  # 3.3 测试用例执行概况
         (("文档", "链接"), (0.25, 0.75)),                     # §1.3 参考文档
-        (("岗位角色", "人员姓名"), (0.33, 0.67)),             # 3.1 测试人员
+        (("岗位角色", "人员姓名"), (0.33, 0.67)),             # 3.1 参与人员
         (("环境", "测试地址", "账号密码"), (0.17, 0.41, 0.42)),  # 2.2 测试环境
         (("缺陷等级",), (0.15, 0.15, 0.20, 0.27, 0.23), 720),       # 4.6 缺陷级别定义（2026-11-16 整表加宽 720）
         (("模块", "缺陷总数"), (0.30, 0.14, 0.14, 0.14, 0.14, 0.14), 720),  # 4.1.1 功能缺陷分布（整表加宽 720）

@@ -38,6 +38,17 @@ def test_reference_table_accepts_plain_url_string():
     assert "[测试大纲](https://x/wiki/A)" in md
 
 
+def test_reference_table_renders_multiple_links_in_one_cell():
+    # 同一行命中多份（list 形态）：单元格内渲染全部链接、顿号分隔，逐个都在
+    md = T.reference_doc_table({
+        "测试大纲": [
+            {"title": "大纲A", "url": "https://x/wiki/A"},
+            {"title": "大纲B", "url": "https://x/wiki/B"},
+        ],
+    })
+    assert "[大纲A](https://x/wiki/A)、[大纲B](https://x/wiki/B)" in md
+
+
 def test_reference_table_missing_placeholder():
     md = T.reference_doc_table({})
     assert "未在对应版本目录找到《测试大纲》" in md
@@ -70,6 +81,26 @@ def test_find_doc_urls_scoped_match():
         "测试大纲": {"title": "测试大纲", "url": "https://x.feishu.cn/wiki/OUT"},
         "测试用例": {"title": "UniResearch V5.0.0 测试用例", "url": "https://x.feishu.cn/wiki/CASE"},
     }
+
+
+def test_find_doc_urls_multi_match_collects_all():
+    # 同版本目录下多份同类文档（两个测试大纲）→ 全部收录为列表，按目录顺序；单命中仍是 dict
+    c = _client()
+    _stub(c, nodes=[
+        {"title": "测试大纲-知识库", "node_token": "A1"},
+        {"title": "测试大纲-研究助手", "node_token": "A2"},
+        {"title": "UniResearch V5.0.0 测试用例", "node_token": "B1"},
+        {"title": "会议纪要", "node_token": "X"},
+    ])
+    urls = c.find_doc_urls("UniResearch", "V5.0.0", list(T.REF_DOC_LINK_TITLES))
+    assert urls["测试大纲"] == [
+        {"title": "测试大纲-知识库", "url": "https://x.feishu.cn/wiki/A1"},
+        {"title": "测试大纲-研究助手", "url": "https://x.feishu.cn/wiki/A2"},
+    ]
+    # 仅一份的测试用例保持单 dict（向后兼容，与 scoped_match 一致）
+    assert urls["测试用例"] == {"title": "UniResearch V5.0.0 测试用例", "url": "https://x.feishu.cn/wiki/B1"}
+    # 非检索目标的会议纪要不收录
+    assert "会议纪要" not in urls
 
 
 def test_find_doc_urls_no_cross_version_when_version_dir_absent():
@@ -118,6 +149,18 @@ def test_tool_enabled_fills_links(monkeypatch):
     })
     res = RenderReportTool(_cfg(enabled=True)).run(stats_obj=StatsResult(), product_name="UniResearch", build="V5.0.0")
     assert "[大纲标题](https://x/wiki/OUT)" in res.data and "[用例标题](https://x/wiki/CASE)" in res.data
+
+
+def test_tool_enabled_fills_multiple_links(monkeypatch):
+    # find_doc_urls 多命中返回 list 时，链接经 run→renderer→reference_doc_table 全链路渲染进同一单元格
+    monkeypatch.setattr(FeishuClient, "find_doc_urls", lambda self, p, b, t: {
+        "测试大纲": [
+            {"title": "大纲A", "url": "https://x/wiki/A"},
+            {"title": "大纲B", "url": "https://x/wiki/B"},
+        ],
+    })
+    res = RenderReportTool(_cfg(enabled=True)).run(stats_obj=StatsResult(), product_name="UniResearch", build="V5.0.0")
+    assert "[大纲A](https://x/wiki/A)、[大纲B](https://x/wiki/B)" in res.data
 
 
 def test_tool_enabled_swallows_exception(monkeypatch):

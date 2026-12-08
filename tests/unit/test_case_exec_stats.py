@@ -4,11 +4,12 @@
 - cases.extract_scope_from_rows 按「执行结果」列逐模块分桶（通过/失败/阻塞/未执行/其他）；
 - 无「执行结果」列 → exec_available=False、分桶全 0；
 - summarize_case_exec：执行率=已执行÷总数、通过率=通过÷已执行，其他值不并进通过；
+- summarize_case_exec(by_owner=True)：3.3 模块列按所属模块合并为一行，总量与全局分桶不随聚合维度改变；
 - apply_module_groups 归并时执行分桶随组相加；
 - scope_table 恒为两列（用例数不占表列，只以文字说明，用户 2026-11-20 拍板）；
 - render_report：case_summary 非空才出 3.3 与 2.1 表后用例条数文字；执行结果不可用时如实只出条数。
-"""
 - render_report：有数据但 executed=0 时 3.3 整节与 §5 执行句不输出，2.1 保留条数、去掉「详见 3.3」指针（用户 2026-12-07 拍板）。
+"""
 from __future__ import annotations
 
 from report_agent.report import templates as T
@@ -19,8 +20,8 @@ from report_agent.report.cases import (
 )
 from report_agent.report.renderer import render_report
 from report_agent.schemas.contracts import StatsResult
-
 from report_agent.tools.statistics import compute_statistics
+
 
 def _rows():
     return [
@@ -64,6 +65,38 @@ def test_summarize_no_exec_still_counts_cases():
                                     ["1", "A-x", "n"], ["2", "A-y", "m"]])
     cs = summarize_case_exec(rows)
     assert cs["exec_available"] is False and cs["total"] == 2 and cs["pass_rate"] == ""
+
+
+def _rows_with_owner():
+    """带「所属模块」列的行矩阵：模块分类为扁平名（无层级），所属模块把 4 条用例归到两个模块。"""
+    return [
+        ["用例编号", "所属模块", "模块分类", "用例名称", "执行结果"],
+        ["TC-1", "云文档", "新建", "a", "通过"],
+        ["TC-2", "云文档", "分享", "b", "失败"],
+        ["TC-3", "第三方集成", "飞书应用", "c", "通过"],
+        ["TC-4", "第三方集成", "文档同步", "d", ""],
+    ]
+
+
+def test_summarize_by_owner_merges_rows_of_same_owner():
+    """by_owner=True（3.3 对齐 2.1 三列模块列）：按所属模块合并、module 列取所属模块；总量不随维度变。"""
+    scope = extract_scope_from_rows(_rows_with_owner())
+    # 默认（两列口径）：逐聚合行输出，module=模块分类扁平名
+    cs_mod = summarize_case_exec(scope)
+    assert [m["module"] for m in cs_mod["by_module"]] == ["新建", "分享", "飞书应用", "文档同步"]
+    # by_owner=True：同一所属模块的两行合并为一行，module 列=所属模块
+    cs = summarize_case_exec(scope, by_owner=True)
+    assert [m["module"] for m in cs["by_module"]] == ["云文档", "第三方集成"]
+    cloud = cs["by_module"][0]
+    assert cloud["case_count"] == 2 and cloud["passed"] == 1 and cloud["failed"] == 1
+    assert cloud["executed"] == 2 and cloud["pass_rate"] == "50.00%"
+    third = cs["by_module"][1]
+    assert third["case_count"] == 2 and third["passed"] == 1 and third["not_run"] == 1
+    assert third["executed"] == 1 and third["pass_rate"] == "100.00%"
+    # 总量与全局分桶与聚合维度无关（两口径完全一致）
+    assert cs["total"] == cs_mod["total"] == 4
+    assert cs["executed"] == cs_mod["executed"] == 3
+    assert cs["pass_rate"] == cs_mod["pass_rate"] == "66.67%"
 
 
 def test_apply_module_groups_sums_exec():

@@ -42,13 +42,38 @@ REF_DOC_LINK_TITLES = ("测试大纲", "测试用例", "需求文档")
 NO_TEST_CASES_NOTICE = "本次未发现对应测试用例文档，相关章节不予呈现。"
 
 
+def _normalize_ref_links(entry: Any, row_name: str) -> list:
+    """把一行参考文档的 ref_links 取值统一规范为 [{"title","url"}, ...]（滤空 url、按 url 去重保序）。
+
+    兼容三种来源形态：str（doc_index 给的裸 url，链接文字回退为行名）、
+    dict {"title","url"}（项目记忆 / 版本目录单命中）、list（版本目录多命中，逐个规范）。
+    """
+    if not entry:
+        return []
+    items = entry if isinstance(entry, list) else [entry]
+    out: list = []
+    seen: set = set()
+    for it in items:
+        if isinstance(it, str):
+            it = {"url": it, "title": row_name}
+        if not isinstance(it, dict):
+            continue
+        url = str(it.get("url") or "").strip()
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        out.append({"title": str(it.get("title") or row_name).strip() or row_name, "url": url})
+    return out
+
+
 def reference_doc_table(ref_links: Optional[Dict[str, Any]] = None,
                         drop_rows: tuple = ()) -> str:
     """§1.3 参考文档表：任意文档行只要 ref_links 里带了链接就渲染为「文档名」超链接。
 
-    - 测试大纲/测试用例/需求文档：飞书自动检索命中则填；未命中给「未在对应版本目录找到」占位；
+    - 测试大纲/测试用例/需求文档：飞书自动检索命中则填；同版本目录下命中多份时**全部收录**
+      （同一单元格内多个链接以「、」分隔）；未命中给「未在对应版本目录找到」占位；
     - 手册/UI/原型：优先项目层链接汇总文档实检（doc_index），其次 V2-3 项目记忆；均未提供则保留【待补充】人工占位。
-    ref_links 值可为 {"title": 文档名, "url": 链接}，也兼容直接给 url 字符串（此时链接文字用行名）。
+    ref_links 值可为 {"title": 文档名, "url": 链接}、[{"title","url"}, ...]（多份）或直接 url 字符串（此时链接文字用行名）。
     drop_rows 列出的行名整行不渲染（无测试用例降级时去掉「测试用例」行）；无 ref_links 且 drop_rows 为空时行为与旧版逐字一致。
     """
     ref_links = ref_links or {}
@@ -57,13 +82,9 @@ def reference_doc_table(ref_links: Optional[Dict[str, Any]] = None,
     for name in REFERENCE_DOC_ROWS:
         if name in drop:
             continue
-        entry = ref_links.get(name) or {}
-        if isinstance(entry, str):
-            entry = {"url": entry, "title": name}
-        url = str(entry.get("url") or "").strip()
-        if url:
-            text = str(entry.get("title") or name).strip() or name
-            cell = f"[{text}]({url})"
+        links = _normalize_ref_links(ref_links.get(name), name)
+        if links:
+            cell = "、".join(f"[{li['title']}]({li['url']})" for li in links)
         elif name in REF_DOC_LINK_TITLES:
             cell = f"【待补充：未在对应版本目录找到《{name}》】"
         else:
@@ -79,7 +100,7 @@ TEST_SCOPE_TABLE = (
 
 # 2.1 三列形态占位表（scope.category_col 开启且接地不到所属模块时用，与提取回退无关的纯占位场景）
 TEST_SCOPE_TABLE_3COL = (
-    "| 模块 | 分类 | 描述 |\n"
+    "| 所属模块 | 功能点 | 描述 |\n"
     "| ------------ | ------------ | -------------------------------- |\n"
     "| 【待补充，可参照 4.1.1 模块分布】 | 【待补充】 | 【待补充】 |"
 )
@@ -97,8 +118,9 @@ def scope_table(rows, top_modules: int = 0, three_col: bool = False) -> str:
     """2.1 测试范围表：V2-4 从本版本测试用例表接地到可信条目时渲染真实范围。
 
     rows 为 [{"module","desc","case_count"}, ...]（模块与功能点逐字来自原文）；
-    three_col=True 时为「模块 | 分类 | 描述」三列（2026-11-20 用户拍板）：行需带提取层派生的
-    owner（所属模块）/category（剥前缀后的组名），同模块多分类时模块名只在该模块首行写、
+    three_col=True 时为「所属模块 | 功能点 | 描述」三列（2026-12-07 用户拍板）：行需带提取层派生的
+    owner（所属模块）/category（功能点=用例表「模块分类」逐字原值；停用 module_groups 归并后即原值，
+    仍保留剥「所属模块-」前缀规则以兼容层级路径写法），同所属模块多功能点时模块名只在该模块首行写、
     续行留空近似合并单元格（Markdown→pandoc→飞书链路不支持真 rowspan，伪合并已与用户确认）；
     调用方保证三列只在全部行 owner 非空时开启，owner 缺失自动回退两列。
     空/None 由调用方回退 TEST_SCOPE_TABLE（三列形态用 TEST_SCOPE_TABLE_3COL）占位。
@@ -123,7 +145,7 @@ def scope_table(rows, top_modules: int = 0, three_col: bool = False) -> str:
             if o not in seen:
                 seen.append(o)
         head = sorted(head, key=lambda r: seen.index(str(r.get("owner", "") or "").strip()))
-        out = ["| 模块 | 分类 | 描述 |",
+        out = ["| 所属模块 | 功能点 | 描述 |",
                "| ------------ | ------------ | -------------------------------- |"]
         last_owner = None
         for r in head:
@@ -138,7 +160,7 @@ def scope_table(rows, top_modules: int = 0, three_col: bool = False) -> str:
         if tail:
             names = [str(r.get("module", "")).strip() or "【待补充】" for r in tail]
             shown = "、".join(names[:8]) + ("…" if len(names) > 8 else "")
-            out.append(f"| 其他（{len(names)} 个分类） | — | {shown} |")
+            out.append(f"| 其他（{len(names)} 个功能点） | — | {shown} |")
         return "\n".join(out)
     out = ["| 模块 | 描述 |", "| ------------ | -------------------------------- |"]
     for r in head:
@@ -159,7 +181,7 @@ TEST_ENV_TABLE = (
     "| 生产环境 | 【待补充】 | 【待补充，凭证涉敏不入报告】 |"
 )
 
-# 3.1 测试人员表已改为渲染层根据本版本缺陷 openedBy/resolvedBy 动态生成（见 renderer._tester_table）。
+# 3.1 参与人员表已改为渲染层根据本版本缺陷 openedBy/resolvedBy 动态生成（见 renderer._tester_table）。
 
 # 第 6 节引导语尾句：配了 zentao.base_url + product_id 时把「禅道」渲染为缺陷列表链接，未配置维持纯文本原样。
 _ZENTAO_LINK_TAIL = "完整缺陷明细仍可在[禅道]({url})按版本筛选查阅。"

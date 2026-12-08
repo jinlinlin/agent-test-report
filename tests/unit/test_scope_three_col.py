@@ -1,4 +1,4 @@
-"""2.1 三列形态（模块 | 分类 | 描述，scope.category_col，用户 2026-11-20 拍板）单测，全程不联网。
+"""2.1 三列形态（所属模块 | 功能点 | 描述，scope.category_col，用户 2026-12-07 拍板）单测，全程不联网。
 
 覆盖：
 - 提取层：按 (所属模块, 模块分类) 二元组聚合、同名模块分属不同 owner 各自成行、
@@ -114,7 +114,7 @@ def test_scope_table_three_col_pseudo_merge_and_regroup():
             _three_row("云文档", "分享与协作", "d3", 7)]
     md = scope_table(rows, three_col=True)
     lines = md.splitlines()
-    assert lines[0] == "| 模块 | 分类 | 描述 |"
+    assert lines[0] == "| 所属模块 | 功能点 | 描述 |"
     # owner 首次出现序重排：云文档两行相邻且第二行模块列留空（伪合并）
     assert lines[2] == "| 云文档 | 文档类型与管理 | d1 |"
     assert lines[3] == "|  | 分享与协作 | d3 |"
@@ -124,7 +124,7 @@ def test_scope_table_three_col_pseudo_merge_and_regroup():
 def test_scope_table_three_col_tail_row():
     rows = [_three_row("云文档", f"分类{i}", f"d{i}", 10 - i) for i in range(4)]
     md = scope_table(rows, top_modules=2, three_col=True)
-    assert "| 其他（2 个分类） | — | 分类2、分类3 |" in md
+    assert "| 其他（2 个功能点） | — | 分类2、分类3 |" in md
 
 
 def test_scope_table_two_col_verbatim_unchanged():
@@ -146,7 +146,7 @@ def _xlsx(rows):
     return buf.getvalue()
 
 
-def _cfg(category_col=True):
+def _cfg(category_col=True, module_groups=(("云文档-文档类型与管理", ("Excel文档", "Word文档")),)):
     feishu = SimpleNamespace(enabled=True, app_id="a", app_secret="b",
                              wiki_space_id="S", wiki_projects_parent="ROOT", doc_base_url="https://x")
     return SimpleNamespace(
@@ -155,7 +155,7 @@ def _cfg(category_col=True):
         report_dir=".",
         scope=SimpleNamespace(enabled=True, case_doc_title="测试用例", module_col="模块分类",
                               name_col="用例名称", group_level="top", top_modules=10,
-                              module_groups=(("云文档-文档类型与管理", ("Excel文档", "Word文档")),),
+                              module_groups=module_groups,
                               exec_stats=False, exec_col="执行结果",
                               category_col=category_col, owner_col="所属模块"),
     )
@@ -177,8 +177,23 @@ def test_tool_renders_three_col_with_owner_grounding(monkeypatch):
     _stub_client(monkeypatch, data)
     res = RenderReportTool(_cfg()).run(stats_obj=StatsResult(), product_name="P", build="V1")
     assert res.meta["test_scope_three_col"] is True
-    assert "| 模块 | 分类 | 描述 |" in res.data
+    assert "| 所属模块 | 功能点 | 描述 |" in res.data
     assert "| 云文档 | 文档类型与管理 | Excel文档、Word文档 |" in res.data
+
+
+def test_tool_three_col_functionpoint_is_raw_module_when_no_grouping(monkeypatch):
+    # A 方案（功能点=模块分类原值）：停用 module_groups 归并后，功能点列逐字取「模块分类」，不归并、不剥前缀
+    data = _xlsx([
+        ["用例编号", "所属模块", "模块分类", "用例名称"],
+        ["TC-1", "云文档", "Excel文档", "a"],
+        ["TC-2", "云文档", "Word文档", "b"],
+    ])
+    _stub_client(monkeypatch, data)
+    res = RenderReportTool(_cfg(module_groups=())).run(stats_obj=StatsResult(), product_name="P", build="V1")
+    assert res.meta["test_scope_three_col"] is True
+    assert "| 所属模块 | 功能点 | 描述 |" in res.data
+    assert "| 云文档 | Excel文档 |" in res.data      # 功能点=模块分类原值（非归并组名）
+    assert "|  | Word文档 |" in res.data               # 同所属模块续行留空（伪合并）
 
 
 def test_tool_falls_back_two_col_without_owner_column(monkeypatch):
@@ -187,7 +202,7 @@ def test_tool_falls_back_two_col_without_owner_column(monkeypatch):
     res = RenderReportTool(_cfg()).run(stats_obj=StatsResult(), product_name="P", build="V1")
     assert res.meta["test_scope_three_col"] is False
     assert "| 模块 | 描述 |" in res.data
-    assert "| 模块 | 分类 | 描述 |" not in res.data
+    assert "| 所属模块 | 功能点 | 描述 |" not in res.data
 
 
 def test_tool_switch_off_keeps_two_col_even_with_owner(monkeypatch):

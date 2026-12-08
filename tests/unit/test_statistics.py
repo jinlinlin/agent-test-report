@@ -154,6 +154,47 @@ def test_compute_statistics_people_into_31():
     assert r.people.project_owner == ""   # 未取到时留空，渲染层标待补充
 
 
+def test_project_owner_excluded_from_other_roles():
+    """项目负责人只落在「项目负责人」行，不重复写入测试负责人/软件工程师/测试人员三行。"""
+    bugs = [
+        {"module": "/A", "severity": 3, "status": "closed", "resolution": "fixed",
+         "activatedCount": 0, "openedBuild": "V5.1.0", "openedBy": "owner_a", "resolvedBy": "owner_a"},
+        {"module": "/A", "severity": 3, "status": "closed", "resolution": "fixed",
+         "activatedCount": 0, "openedBuild": "V5.1.0", "openedBy": "tester_b", "resolvedBy": "dev_c"},
+    ]
+    r = compute_statistics({"name": "UniResearch V5.1.0", "build": "V5.1.0", "fetch_status": "ok",
+                            "project_owner": "owner_a"}, bugs)
+    assert r.people.project_owner == "owner_a"
+    assert r.people.test_lead == ["tester_b"]
+    assert r.people.testers == ["tester_b"]
+    assert r.people.developers == ["dev_c"]
+    # 4.3/4.4 提交/解决数属事实统计，负责人仍如实计入（不随 3.1 剔除）
+    assert "owner_a" in [c.name for c in r.people.submit_counts]
+    assert "owner_a" in [c.name for c in r.people.resolve_counts]
+
+
+def test_developers_exclude_testers_and_owner():
+    """软件工程师（开发、运维）行剔除项目负责人与测试人员：同一人既是提交人又是解决人时只算测试人员。"""
+    bugs = [
+        # 甲既提交又解决 → 只落测试负责人/测试人员，不进软件工程师
+        {"module": "/A", "severity": 3, "status": "closed", "resolution": "fixed",
+         "activatedCount": 0, "openedBuild": "V5.1.0", "openedBy": "甲", "resolvedBy": "甲"},
+        # 乙只提交 → 测试人员
+        {"module": "/A", "severity": 3, "status": "active", "resolution": "",
+         "activatedCount": 0, "openedBuild": "V5.1.0", "openedBy": "乙", "resolvedBy": ""},
+        # 丙只解决 → 软件工程师
+        {"module": "/A", "severity": 3, "status": "closed", "resolution": "fixed",
+         "activatedCount": 0, "openedBuild": "V5.1.0", "openedBy": "乙", "resolvedBy": "丙"},
+    ]
+    r = compute_statistics({"name": "UniResearch V5.1.0", "build": "V5.1.0", "fetch_status": "ok"}, bugs)
+    assert r.people.test_lead == ["甲", "乙"]
+    assert r.people.testers == ["甲", "乙"]
+    assert r.people.developers == ["丙"]          # 甲（=测试人员）被剔除，仅剩纯解决人丙
+    # 4.3/4.4 事实统计不受影响：甲既提交又解决仍如实计入
+    assert "甲" in [c.name for c in r.people.submit_counts]
+    assert "甲" in [c.name for c in r.people.resolve_counts]
+
+
 def test_render_31_marks_placeholder_when_no_project_owner():
     """渲染层：有提交/解决人则填入，项目负责人缺失时标【待补充】。"""
     from report_agent.report.renderer import render_report
