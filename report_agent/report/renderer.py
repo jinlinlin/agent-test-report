@@ -288,6 +288,10 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
                   zentao_bugs_url: str = "",
                   no_test_cases: bool = False) -> str:
     s = stats.summary
+    # 用例未执行（有数据但 executed=0，用户 2026-12-07 拍板）：§3.3 整节与 §5 执行句不输出，
+    # §2.1 范围句去掉「详见 3.3」指针；exec_available=False（无执行结果列）的旧降级不受影响
+    exec_zero = bool(case_summary and case_summary.get("exec_available")
+                     and not case_summary.get("executed"))
     v = stats.version
     c = stats.conclusion
 
@@ -321,8 +325,10 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
                                        three_col=scope_three_col) + "\n")
             # 用例条数以文字说明不占表列（用户 2026-11-20 拍板）；总数取自提取层算好的 case_summary
             if case_summary:
-                parts.append(f"> 本次测试范围共覆盖测试用例 {_b(case_summary['total'])} 条，"
-                             "执行概况详见 3.3。\n")
+                note = f"> 本次测试范围共覆盖测试用例 {_b(case_summary['total'])} 条"
+                if not exec_zero:
+                    note += "，执行概况详见 3.3"
+                parts.append(note + "。\n")
         else:
             parts.append((T.TEST_SCOPE_TABLE_3COL if scope_three_col else T.TEST_SCOPE_TABLE) + "\n")
             parts.append("> 模块清单可参照 4.1.1 缺陷分布自动列出；描述需人工或 V2 补齐。\n")
@@ -347,8 +353,9 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
     parts.append("| 测试阶段 | 开始时间 | 结束时间 |")
     parts.append("| ---------------- | ------------ | ------------ |")
     parts.append(f"| {v.name or '版本'} | {v.test_start or '待补充'} | {v.test_end or '待补充'} |\n")
-    # 3.3 测试用例执行概况（scope.exec_stats 开启才出；关时 case_summary=None，本节整体不出现，与现状逐字一致）
-    if case_summary:
+    # 3.3 测试用例执行概况（scope.exec_stats 开启才出；关时 case_summary=None，本节整体不出现，与现状逐字一致；
+    # 有数据但 executed=0 时同样整节不出现——全 0 数字无信息量，用户 2026-12-07 拍板）
+    if case_summary and not exec_zero:
         parts.append("## 3.3 测试用例执行概况\n")
         parts.append(_case_exec_section(case_summary) + "\n")
 
@@ -399,19 +406,6 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
     # 5. 测试结论
     parts.append("# 5. 测试结论\n")
     if stats.integrity.data_complete:
-        parts.append("依据发布准入标准（激活 P1=0；P2 激活占比 ≤5%；P3 激活占比 ≤30%；P4 不限；"
-                         "占比口径：各等级激活数 ÷ 本版本缺陷总数），逐项核对如下：\n")
-        for e in c.evidence:
-            parts.append(f"- {e}")
-        parts.append("")
-        # 用例执行概况作为质量背景引用（不影响发布准入门槛，准入仍只按缺陷四项）
-        if case_summary and case_summary.get("exec_available"):
-            not_passed = case_summary['executed'] - case_summary['passed']
-            parts.append(
-                f"本版本共执行测试用例 {_b(case_summary['executed'])} 条，"
-                f"通过 {_b(case_summary['passed'])} 条（通过率 {_b(case_summary['pass_rate'])}），"
-                f"未通过 {_b(not_passed)} 条已纳入缺陷跟踪。\n"
-            )
         # 叙述式结论（结论先行）：一段测试背景 + 一段缺陷概况/回归稳定性评价/准入总结论，
         # 下方 bullet 逐项核对保留为可回账的判定依据；数字全部搬运自 stats，渲染层不做计算。
         ver_name = v.name or "本版本"
@@ -431,6 +425,20 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
             )
         else:
             parts.append("本版本未发现缺陷，各项准入指标自然满足。\n")
+        parts.append("依据发布准入标准（激活 P1=0；P2 激活占比 ≤5%；P3 激活占比 ≤30%；P4 不限；"
+                         "占比口径：各等级激活数 ÷ 本版本缺陷总数），逐项核对如下：\n")
+        for e in c.evidence:
+            parts.append(f"- {e}")
+        parts.append("")
+        # 用例执行概况作为质量背景引用（不影响发布准入门槛，准入仍只按缺陷四项）；
+        # executed=0 时不输出——全 0 无信息量且「已纳入缺陷跟踪」表述不实（用户 2026-12-07 拍板）
+        if case_summary and case_summary.get("exec_available") and case_summary.get("executed"):
+            not_passed = case_summary['executed'] - case_summary['passed']
+            parts.append(
+                f"本版本共执行测试用例 {_b(case_summary['executed'])} 条，"
+                f"通过 {_b(case_summary['passed'])} 条（通过率 {_b(case_summary['pass_rate'])}），"
+                f"未通过 {_b(not_passed)} 条已纳入缺陷跟踪。\n"
+            )
         parts.append("## 5.1 发布建议\n")
         parts.append(c.release_advice + "\n")
         # ② 达标分支补遗留概况（仅发布通过且有缺陷时输出，不影响判定逻辑）

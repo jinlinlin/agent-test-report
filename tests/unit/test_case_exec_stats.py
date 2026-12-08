@@ -8,6 +8,7 @@
 - scope_table 恒为两列（用例数不占表列，只以文字说明，用户 2026-11-20 拍板）；
 - render_report：case_summary 非空才出 3.3 与 2.1 表后用例条数文字；执行结果不可用时如实只出条数。
 """
+- render_report：有数据但 executed=0 时 3.3 整节与 §5 执行句不输出，2.1 保留条数、去掉「详见 3.3」指针（用户 2026-12-07 拍板）。
 from __future__ import annotations
 
 from report_agent.report import templates as T
@@ -19,6 +20,7 @@ from report_agent.report.cases import (
 from report_agent.report.renderer import render_report
 from report_agent.schemas.contracts import StatsResult
 
+from report_agent.tools.statistics import compute_statistics
 
 def _rows():
     return [
@@ -102,3 +104,28 @@ def test_render_no_exec_fallback_text():
     md = render_report(StatsResult(), test_scope=rows, case_summary=summarize_case_exec(rows))
     assert "## 3.3 测试用例执行概况" in md
     assert "不输出执行率与通过率" in md
+
+
+def test_render_zero_exec_hides_exec_sections():
+    """用例存在但一条未执行（用户 2026-12-07 拍板）：3.3 整节与 §5 执行句不输出，
+    2.1 保留条数、去掉「详见 3.3」指针；有执行与无执行结果列两种旧路径不受影响。"""
+    stats = compute_statistics({"name": "X V1.0.0", "build": "V1.0.0", "fetch_status": "ok"}, [])
+    rows = [["用例编号", "模块分类", "用例名称", "执行结果"],
+            ["TC-1", "云文档-新建", "a", ""], ["TC-2", "云文档-分享", "b", ""]]
+    scope = extract_scope_from_rows(rows)
+    cs = summarize_case_exec(scope)
+    assert cs["exec_available"] and cs["total"] == 2 and cs["executed"] == 0
+    md = render_report(stats, test_scope=scope, case_summary=cs)
+    assert "## 3.3" not in md and "（通过 ÷ 已执行）" not in md
+    assert "已纳入缺陷跟踪" not in md
+    assert "共覆盖测试用例 **2** 条" in md and "详见 3.3" not in md
+    # 对照①：正常有执行时全部保留
+    rows_ok = [["用例编号", "模块分类", "用例名称", "执行结果"], ["TC-1", "云文档-新建", "a", "通过"]]
+    scope_ok = extract_scope_from_rows(rows_ok)
+    md_ok = render_report(stats, test_scope=scope_ok, case_summary=summarize_case_exec(scope_ok))
+    assert "## 3.3 测试用例执行概况" in md_ok and "详见 3.3" in md_ok and "已纳入缺陷跟踪" in md_ok
+    # 对照②：无执行结果列（exec_available=False）时旧降级文案照常输出
+    rows_ne = [["用例编号", "模块分类", "用例名称"], ["1", "A-x", "n"]]
+    scope_ne = extract_scope_from_rows(rows_ne)
+    md_ne = render_report(stats, test_scope=scope_ne, case_summary=summarize_case_exec(scope_ne))
+    assert "## 3.3 测试用例执行概况" in md_ne and "不输出执行率与通过率" in md_ne
