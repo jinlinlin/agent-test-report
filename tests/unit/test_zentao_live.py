@@ -188,6 +188,9 @@ def test_extract_build():
     assert zc.extract_build("理工1.0.0") == "理工1.0.0"
     assert zc.extract_build("UniResearch V5.1.0") == "V5.1.0"
     assert zc.extract_build("帮我生成 助睿数智服务平台产品 V6.6.7.2 的测试报告") == "V6.6.7.2"
+    # 连写（产品名/动词与版本号无空格）：带 V 前缀只从 V 取起，不吞 V 前噪音与尾随中文
+    assert zc.extract_build("输出助睿数智服务平台产品V6.11.2测试报告") == "V6.11.2"
+    assert zc.extract_build("助睿数智服务平台产品V6.11.2") == "V6.11.2"
     assert zc.extract_build("无版本的一段话") is None
 
 
@@ -218,6 +221,8 @@ def test_parse_version():
     assert zc.parse_version("UniResearch") == ("UniResearch", None)
     # 多段（4 段）版本号不得被截断
     assert zc.parse_version("助睿数智服务平台产品 V6.6.7.2") == ("助睿数智服务平台产品", "V6.6.7.2")
+    # 连写：build 只取 V 起（keyword 允许带动词/尾随噪音，find_product 用包含匹配命中产品）
+    assert zc.parse_version("输出助睿数智服务平台产品V6.11.2测试报告")[1] == "V6.11.2"
 
 
 def test_extract_version_name_multisegment():

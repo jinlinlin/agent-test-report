@@ -120,10 +120,18 @@ def test_resolve_parent_routes_by_product():
     assert got == "NODE_UNI" and fc.called
 
 
-def test_resolve_parent_falls_back_when_no_hit():
+def test_resolve_parent_no_fallback_when_no_hit():
+    """有产品名但匹配不到项目子节点：不回退兜底（用户口径：找不到就不进飞书节点）。"""
     fc = _RouteClient({})
     got = PushFeishuTool._resolve_parent(fc, _WikiCfg("PROJ_PARENT", "NODE_DEFAULT"), "未知产品")
-    assert got == "NODE_DEFAULT"
+    assert got == "" and fc.called
+
+
+def test_resolve_parent_empty_product_falls_back():
+    """无产品名（mock 数据源不提供）：仍回退默认落点，离线推送行为不变。"""
+    fc = _RouteClient({})
+    got = PushFeishuTool._resolve_parent(fc, _WikiCfg("PROJ_PARENT", "NODE_DEFAULT"), "")
+    assert got == "NODE_DEFAULT" and not fc.called
 
 
 def test_resolve_parent_without_projects_parent():

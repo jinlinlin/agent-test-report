@@ -37,8 +37,13 @@ def _extract_list(payload: Any, keys: List[str]) -> List[Dict[str, Any]]:
     return []
 
 
-# 版本号 token：含点号数字的非空格 token，连同紧邻前缀（兼容 V5.1.0 / 理工1.0.0 / 6.6.7.2）
-_BUILD_TOKEN_RE = re.compile(r"\S*\d+(?:\.\d+)+\S*")
+# 带 V/v 前缀的版本号：V 是版本标志，V 前面的中文/字母必为产品名或动词噪音（连写输入
+# 如「助睿数智服务平台产品V6.11.2」只应取 V6.11.2），故不吞 V 前字符；尾部到数字段结束，
+# 不吞尾随中文（连写「V6.11.2测试报告」只应取 V6.11.2）。
+_BUILD_V_RE = re.compile(r"[Vv]\d+(?:\.\d+)+")
+# 无 V 前缀的版本号：保留紧邻中文前缀（兼容 openedBuild 本身带前缀的「理工1.0.0」），
+# 前缀以非空格串为界；尾部同样到数字段结束。
+_BUILD_TOKEN_RE = re.compile(r"\S*\d+(?:\.\d+)+")
 # 抽取后从首尾剥离的常见标点（版本号本身以数字结尾，剥离不影响主体）
 _STRIP_CHARS = "，,、。.；;：:！!？?（）()【】[]《》“”\"'`~—-/"
 
@@ -63,11 +68,14 @@ def _norm(s: str) -> str:
 
 
 def extract_build(text: str) -> Optional[str]:
-    """从文本抽取版本号 token（含点号数字的非空格 token，连同紧邻前缀）。无则 None。
+    """从文本抽取版本号 token。带 V 前缀时只从 V 取起（不吞 V 前产品名/动词噪音）；
+    无 V 前缀时连同紧邻中文前缀（兼容理工1.0.0）。无则 None。
 
-    'UniResearch V5.1.0' -> 'V5.1.0'；'一表通项目 理工1.0.0' -> '理工1.0.0'；'6.6.7.2' -> '6.6.7.2'。
+    'UniResearch V5.1.0' -> 'V5.1.0'；'一表通项目 理工1.0.0' -> '理工1.0.0'；'6.6.7.2' -> '6.6.7.2'；
+    连写 '助睿数智服务平台产品V6.11.2测试报告' -> 'V6.11.2'。
     """
-    m = _BUILD_TOKEN_RE.search(text or "")
+    s = text or ""
+    m = _BUILD_V_RE.search(s) or _BUILD_TOKEN_RE.search(s)
     if not m:
         return None
     return m.group().strip(_STRIP_CHARS) or None

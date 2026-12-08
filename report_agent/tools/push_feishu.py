@@ -50,6 +50,13 @@ class PushFeishuTool(Tool):
         name = _doc_name(product_name, build, version_name)
         try:
             client.get_tenant_token()
+            # wiki 模式先预检落点：有产品名但匹配不到项目子节点时直接不推送（用户口径：找不到就不进飞书节点，
+            # 不回退兜底落错位置）；提前到导入之前返回，避免在应用云空间留下孤儿文档。
+            project_parent = ""
+            if f.target == "wiki":
+                project_parent = self._resolve_parent(client, f, product_name)
+                if not project_parent:
+                    return ToolResult(ok=False, error="未匹配到项目知识库子节点，按口径不推送飞书（报告仅保留本地）")
             # 优先本地 md→docx（pandoc 将相对路径图表内嵌进 docx，飞书导入才不丢图）；
             # 开关关闭、pandoc 缺失或转换失败时回退直接导入 md（文字/表格照常、仅图丢失，不阻断）。
             docx_bytes = md_to_docx_bytes(report_markdown, self.cfg.report_dir,
@@ -72,9 +79,6 @@ class PushFeishuTool(Tool):
                 return ToolResult(ok=False, error="导入完成但未返回文档 token")
 
             if f.target == "wiki":
-                project_parent = self._resolve_parent(client, f, product_name)
-                if not project_parent:
-                    return ToolResult(ok=False, error="未能确定知识库落点节点（产品无同名子节点且未配置默认落点）")
                 target_parent = self._resolve_version_node(client, f, project_parent, build)
                 node_token = client.move_doc_to_wiki(f.wiki_space_id, target_parent, doc_token)
                 url = f"{f.doc_base_url.rstrip('/')}/wiki/{node_token}"
@@ -96,11 +100,13 @@ class PushFeishuTool(Tool):
 
     @staticmethod
     def _resolve_parent(client: FeishuClient, f, product_name: str) -> str:
-        """多项目落点：在“项目容器节点”下按产品名找同名子节点；未命中回退默认落点。"""
+        """多项目落点：在“项目容器节点”下按产品名找同名子节点。
+
+        有产品名但匹配不到子节点时返回空（用户口径：找不到就不进飞书节点，不回退兜底落错位置）；
+        无产品名（mock 数据源不提供）或未配多项目容器时回退默认落点（单项目明确配置）。
+        """
         if f.wiki_projects_parent and product_name:
-            hit = client.find_child_by_title(f.wiki_space_id, f.wiki_projects_parent, product_name)
-            if hit:
-                return hit
+            return client.find_child_by_title(f.wiki_space_id, f.wiki_projects_parent, product_name)
         return f.wiki_parent_node
 
     @staticmethod

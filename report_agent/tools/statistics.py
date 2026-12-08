@@ -316,14 +316,11 @@ def compute_statistics(
     # 3.1 参与人员：仅按「影响版本恰好等于本版本」的缺陷聚合 openedBy/resolvedBy（仅当前版本）
     people_raw = collect_people(bugs, version_info.get("build") or "")
     owner = str(version_info.get("project_owner") or "")
-    # 项目负责人只落在「项目负责人」行，不重复写入测试负责人/软件工程师/测试人员三行；
-    # 测试负责人/测试人员=本版本提交人（openedBy）；软件工程师（开发、运维）=本版本解决人（resolvedBy），
-    # 再剔除项目负责人与测试人员——同一人既是提交人又是解决人时只算测试人员，避免跨行重复；
-    # 4.3/4.4 提交/解决数属事实统计，不剔除。
+    # 负责人只落「项目负责人」行；测试负责人/测试人员=本版本提交人（openedBy，剔除负责人）；
+    # 软件工程师（开发、运维）=本版本解决人（resolvedBy），再剔除提交人与负责人——
+    # 同一人既提交又解决时只算测试人员，避免跨行重复；4.3/4.4 提交/解决数属事实统计，不剔除。
     testers = [x for x in people_raw["reporters"] if x != owner]
-    dev_exclude = set(testers)
-    if owner:
-        dev_exclude.add(owner)
+    dev_exclude = set(testers) | {owner}
     people = People(
         project_owner=owner,
         test_lead=list(testers),
