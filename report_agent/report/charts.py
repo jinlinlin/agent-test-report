@@ -170,9 +170,11 @@ def _level_pie(plt, stats: StatsResult, out: Path, dpi: int) -> None:
 
 
 def _person_bar(plt, counts, out: Path, dpi: int, color: str, title: str) -> None:
-    """4.3/4.4 每人件数横向条形图（件数已降序，反转后最大值在顶部）。"""
+    """4.3/4.4 每人件数横向条形图（件数已降序，反转后最大值在顶部）；仅一人无对比意义不出图。"""
     if not counts:
         raise ValueError("无每人计数数据")
+    if len(counts) <= 1:
+        raise ValueError("仅一位人员，省略每人对比图")
     names = [p.name for p in counts][::-1]
     values = [p.total for p in counts][::-1]
     _hbar(plt, names, values, color, out, dpi, title,

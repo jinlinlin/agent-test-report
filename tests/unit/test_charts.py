@@ -20,8 +20,8 @@ def _bug(module, severity, status, resolution="fixed", activated=0, opened_by="t
 def _stats():
     bugs = [
         _bug("/登录", 1, "closed"), _bug("/登录", 3, "closed"), _bug("/登录", 3, "active", activated=1),
-        _bug("/报表", 2, "resolved"), _bug("/报表", 3, "closed"), _bug("/报表", 4, "active", resolution="postponed"),
-        _bug("/同步", 2, "closed"), _bug("/同步", 3, "resolved", activated=2),
+        _bug("/报表", 2, "resolved"), _bug("/报表", 3, "closed", opened_by="tester_b"), _bug("/报表", 4, "active", resolution="postponed"),
+        _bug("/同步", 2, "closed", resolved_by="dev_li"), _bug("/同步", 3, "resolved", activated=2, opened_by="tester_b", resolved_by="dev_li"),
     ]
     return compute_statistics({"name": "UniResearch V5.0.0", "build": "V5.0.0", "fetch_status": "ok"}, bugs)
 
@@ -131,3 +131,31 @@ def test_renderer_no_module_chart_line():
     """4.1.1 按用户要求彻底去图：模块表后既无图片行也无图表占位。"""
     md = render_report(_stats(), charts={"status_bar": "assets/x/status_bar.png"})
     assert "module_bar" not in md and "各模块缺陷分布" not in md
+
+
+def test_single_person_sections_note_without_chart(tmp_path):
+    """仅一位提交人/解决人：4.3/4.4 留标题+一行事实说明，不出图不回退占位，也不产 person PNG。"""
+    bugs = [_bug("/登录", 3, "closed"), _bug("/报表", 2, "closed", activated=1)]
+    st = compute_statistics({"name": "UniResearch V5.0.0", "build": "V5.0.0", "fetch_status": "ok"}, bugs)
+    assert len(st.people.submit_counts) == 1 and len(st.people.resolve_counts) == 1
+    md = render_report(st, charts={"person_submit_bar": "assets/x/person_submit_bar.png",
+                                   "person_resolve_bar": "assets/x/person_resolve_bar.png"})
+    assert "## 4.3 每人提交 Bug 数统计" in md and "## 4.4 每人解决 Bug 数统计" in md
+    assert "本版本提交人仅 tester_a 一人（提交 **2** 个），不作每人对比图。" in md
+    assert "本版本解决人仅 dev_wang 一人（解决 **2** 个），不作每人对比图。" in md
+    assert "![](assets/x/person_submit_bar.png)" not in md
+    assert T.CHART_PLACEHOLDER.format(item="每人提交 Bug 数柱状图") not in md
+    out = render_charts(st, tmp_path / "assets")
+    assert set(out) == {"status_bar", "activated_bar", "level_pie"}
+    assert not (tmp_path / "assets" / "person_submit_bar.png").exists()
+
+
+def test_single_side_only_hides_that_side_chart():
+    """仅一侧单人：只隐该侧图（换事实说明），另一侧多人照常出图位。"""
+    bugs = [_bug("/登录", 3, "closed"), _bug("/报表", 2, "closed", opened_by="tester_b")]
+    st = compute_statistics({"name": "UniResearch V5.0.0", "build": "V5.0.0", "fetch_status": "ok"}, bugs)
+    md = render_report(st)
+    assert "本版本提交人仅" not in md  # 两位提交人→图位（无 charts 时回退占位）
+    assert T.CHART_PLACEHOLDER.format(item="每人提交 Bug 数柱状图") in md
+    assert "本版本解决人仅 dev_wang 一人" in md
+    assert T.CHART_PLACEHOLDER.format(item="每人解决 Bug 数柱状图") not in md

@@ -373,13 +373,19 @@ def render_report(stats: StatsResult, charts: Optional[Dict[str, str]] = None,
     )
     parts.append(_chart_block(charts, "activated_bar", "Bug 激活次数分布图") + "\n")
     parts.append("## 4.3 每人提交 Bug 数统计\n")
-    if stats.people.submit_counts:
+    if len(stats.people.submit_counts) == 1:  # 仅一位提交人：单柱无对比意义，留一行事实说明不出图
+        _p = stats.people.submit_counts[0]
+        parts.append(f"本版本提交人仅 {_p.name} 一人（提交 {_b(_p.total)} 个），不作每人对比图。\n")
+    elif stats.people.submit_counts:
         parts.append(_chart_block(charts, "person_submit_bar", "每人提交 Bug 数柱状图") + "\n")
     else:
         parts.append("【待补充：每人提交 Bug 数统计，需按缺陷 openedBy 字段聚合】\n")
         parts.append(T.CHART_PLACEHOLDER.format(item="每人提交 Bug 数柱状图") + "\n")
     parts.append("## 4.4 每人解决 Bug 数统计\n")
-    if stats.people.resolve_counts:
+    if len(stats.people.resolve_counts) == 1:  # 仅一位解决人：同 4.3 口径
+        _p = stats.people.resolve_counts[0]
+        parts.append(f"本版本解决人仅 {_p.name} 一人（解决 {_b(_p.total)} 个），不作每人对比图。\n")
+    elif stats.people.resolve_counts:
         parts.append(_chart_block(charts, "person_resolve_bar", "每人解决 Bug 数柱状图") + "\n")
     else:
         parts.append("【待补充：每人解决 Bug 数统计，需按缺陷 resolvedBy 字段聚合】\n")
